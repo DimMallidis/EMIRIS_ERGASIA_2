@@ -1,2 +1,4 @@
 build/
 *.o
+hpatches-sequences-release/
+mirflickr/
