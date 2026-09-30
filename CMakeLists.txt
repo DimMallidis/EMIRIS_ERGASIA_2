@@ -24,7 +24,7 @@ add_executable(image_search
     # these will be compiled into the image_search executable
 )
 
-# executanle name in assignment is search, so set it as such
+# executable name in assignment is search, so set it as such
 set_target_properties(image_search PROPERTIES OUTPUT_NAME search)
 
 # this tells CMake where the header files are
