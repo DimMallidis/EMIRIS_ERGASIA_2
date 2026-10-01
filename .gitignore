@@ -1,3 +1,13 @@
+# Large image datasets
+/hpatches/
+/mirflickr/
+
+# Compressed archives
+*.zip
+*.tar
+*.tar.gz
+
+# CMake build
 build/
 *.o
 hpatches-sequences-release/
