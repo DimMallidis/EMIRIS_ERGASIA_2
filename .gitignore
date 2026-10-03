@@ -1,6 +1,12 @@
 build/
 *.o
 hpatches-sequences-release/
+/hpatches/
 mirflickr/
 split.txt
 search
+
+# compressed dataset archives
+*.zip
+*.tar
+*.tar.gz
