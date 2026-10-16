@@ -1,6 +1,8 @@
 #pragma once
 
+#include "config.hpp"
 #include "distance.hpp"
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -19,3 +21,7 @@ public:
     // method name printed in the output file
     virtual std::string name() const = 0;
 };
+
+// creates the search method chosen with -exact, -lsh, -hypercube, -ivfflat or -ivfpq and its parameters
+// throws std::invalid_argument if no known method was given
+std::unique_ptr<SearchIndex> createIndex(const Config& config);
