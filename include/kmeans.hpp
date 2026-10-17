@@ -10,9 +10,9 @@ struct KMeansResult {
 };
 
 // k-means with k-means++ initialization and lloyd iterations, generic for any dimension
-// stops when no assignment changes or after max_iters iterations
+// stops when no assignment changes or after max_iters iterations (25 is also the default of faiss)
 // throws std::invalid_argument if data is empty or k is not in [1, n]
-KMeansResult kmeans(const Matrix& data, int k, unsigned seed, int max_iters = 50);
+KMeansResult kmeans(const Matrix& data, int k, unsigned seed, int max_iters = 25);
 
 // index of the centroid closest to x
 int nearestCentroid(const Matrix& centroids, const std::vector<float>& x);
