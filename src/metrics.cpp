@@ -1,10 +1,14 @@
 #include "metrics.hpp"
 #include <algorithm>
 
-// the id must start with "<sequence_id>/"
+// the five relevant images are images 2 through 6 of the query sequence
 bool isRelevant(const std::string& image_id, const std::string& sequence_id) {
-    std::string prefix = sequence_id + "/";
-    return image_id.compare(0, prefix.size(), prefix) == 0;
+    for (int image_number = 2; image_number <= 6; ++image_number) {
+        if (image_id == sequence_id + "/" + std::to_string(image_number)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // count the relevant images in the first n positions

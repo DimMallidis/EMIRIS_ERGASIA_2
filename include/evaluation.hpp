@@ -6,7 +6,7 @@
 
 // vectors together with the id of each one, this is what the data pipeline gives to the search part
 // database ids: "<sequence_id>/<number>" for hpatches (e.g. v_bird/2), file name for mirflickr (e.g. im123.jpg)
-// query ids: the sequence id (e.g. v_bird), its relevant images are the database ids with that prefix
+// query ids: the sequence id (e.g. v_bird), its relevant images are database ids 2 through 6
 struct VectorSet {
     Matrix vectors;                // one normalized bag of visual words vector per image
     std::vector<std::string> ids;  // ids[i] belongs to vectors[i]
