@@ -1,12 +1,15 @@
+#include "cached_preprocess.hpp"
 #include "config.hpp"
 #include "evaluation.hpp"
 #include "index.hpp"
 #include "output.hpp"
-#include "preprocess.hpp"
 #include <chrono>
 #include <exception>
 #include <iostream>
 #include <stdexcept>
+
+// folder of the cached vocabulary and vectors, relative to the folder the program runs from
+static const std::string CACHE_DIR = "cache";
 
 // parameters without a default value must be given on the command line
 static void checkConfig(const Config& config) {
@@ -24,18 +27,6 @@ static void checkConfig(const Config& config) {
     }
 }
 
-// the preprocessing gives {id, vector} pairs, the search part expects the vectors and the ids separately
-static VectorSet toVectorSet(const std::vector<ImageVector>& images) {
-    VectorSet set;
-    set.vectors.reserve(images.size());
-    set.ids.reserve(images.size());
-    for (const ImageVector& image : images) {
-        set.vectors.push_back(image.vec);
-        set.ids.push_back(image.id);
-    }
-    return set;
-}
-
 int main(int argc, char** argv) {
     try {
         Config config = parseArguments(argc, argv);
@@ -46,15 +37,12 @@ int main(int argc, char** argv) {
 
         // train sequences build the vocabulary, the chosen set gives the queries and their relevant images
         DatasetSplit split = readSplitFile(config.split_file);
-        const std::vector<std::string>& active_seqs = (config.query_set == "test") ? split.test : split.validation;
+        Matrix centers = loadOrBuildVocabulary(config, split, CACHE_DIR);
 
-        std::vector<std::vector<float>> centers = buildVocabulary(config.hp_path, split.train, config.vocab, config.S, config.seed);
-
-        std::vector<ImageVector> query_images;
-        std::vector<ImageVector> database_images;
-        buildQueriesAndDatabase(config, active_seqs, centers, query_images, database_images);
-        VectorSet queries = toVectorSet(query_images);
-        VectorSet database = toVectorSet(database_images);
+        VectorSet queries;
+        VectorSet database;
+        loadOrBuildVectors(config, split, centers, CACHE_DIR, queries, database);
+        std::cout << "Queries: " << queries.ids.size() << ", database: " << database.ids.size() << " images\n";
 
         auto start = std::chrono::steady_clock::now();
         index->build(database.vectors);

@@ -10,3 +10,12 @@ search
 *.zip
 *.tar
 *.tar.gz
+
+# cached vocabulary and vectors of the program
+cache/
+
+# experiment outputs, kept locally, the report uses them
+results/
+
+# old empty folder, not part of the project
+/include/image_search/
