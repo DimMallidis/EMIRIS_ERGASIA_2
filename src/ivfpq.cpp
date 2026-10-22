@@ -31,16 +31,12 @@ void IVFPQ::build(const Matrix& database) {
     }
     sub_dim = dim / M;
 
-    // coarse quantizer, same as ivfflat
-    int k = kclusters > 0 ? kclusters : defaultClusters(n);
-    if (k > n) {
-        k = n;
-    }
-    KMeansResult coarse = kmeans(database, k, seed);
-    centroids = coarse.centroids;
-    cluster_of = coarse.assignments;
-    lists.assign(k, std::vector<int>());
+    // coarse quantizer, same as ivfflat, every vector is assigned to its nearest centroid
+    centroids = trainCoarseCentroids(database, kclusters, seed);
+    cluster_of.resize(n);
+    lists.assign(centroids.size(), std::vector<int>());
     for (int i = 0; i < n; ++i) {
+        cluster_of[i] = nearestCentroid(centroids, database[i]);
         lists[cluster_of[i]].push_back(i);
     }
 

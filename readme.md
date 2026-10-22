@@ -126,4 +126,5 @@ Notes:
 - an approximate method may return less than 10 results, the missing positions count as not relevant
 - distances are squared euclidean, they give the same ranking as the euclidean distance without the sqrt
 - k-means stops when no assignment changes or after 25 iterations
+- the index k-means of IVFFlat and IVFPQ is trained on a random sample of ceil(sqrt(n)) database vectors, then every database vector is assigned to its nearest centroid, the PQ codebooks are trained on the residuals of all n vectors
 - with the same seed every method gives the same results on every run

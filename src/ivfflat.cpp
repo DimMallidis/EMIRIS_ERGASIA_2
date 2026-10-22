@@ -1,19 +1,49 @@
 #include "ivfflat.hpp"
 #include "exact.hpp"
 #include "kmeans.hpp"
+#include <algorithm>
 #include <cmath>
+#include <numeric>
+#include <random>
 #include <stdexcept>
 
 // ceil(sqrt(n)) with integers, so rounding of sqrt cannot give a wrong value for perfect squares
+int trainingSampleSize(int n) {
+    int s = static_cast<int>(std::sqrt(static_cast<double>(n)));
+    while (s * s < n) {
+        ++s;
+    }
+    while (s > 1 && (s - 1) * (s - 1) >= n) {
+        --s;
+    }
+    return s;
+}
+
+// default number of index clusters, the same as the sample size
 int defaultClusters(int n) {
-    int c = static_cast<int>(std::sqrt(static_cast<double>(n)));
-    while (c * c < n) {
-        ++c;
+    return trainingSampleSize(n);
+}
+
+// k-means on a random sample of about sqrt(n) vectors, k cannot be larger than the sample
+Matrix trainCoarseCentroids(const Matrix& database, int kclusters, unsigned seed) {
+    int n = static_cast<int>(database.size());
+    std::vector<int> order(n);
+    std::iota(order.begin(), order.end(), 0);
+    std::mt19937 rng(seed);
+    std::shuffle(order.begin(), order.end(), rng);
+
+    int size = trainingSampleSize(n);
+    int k = kclusters > 0 ? kclusters : defaultClusters(n);
+    if (k > size) {
+        size = std::min(k, n); // a larger sample so that every centroid can have a point
     }
-    while (c > 1 && (c - 1) * (c - 1) >= n) {
-        --c;
+
+    Matrix sample;
+    sample.reserve(size);
+    for (int i = 0; i < size; ++i) {
+        sample.push_back(database[order[i]]);
     }
-    return c;
+    return kmeans(sample, std::min(k, size), seed).centroids;
 }
 
 // check and save the parameters
@@ -32,17 +62,11 @@ void IVFFlat::build(const Matrix& database) {
         return;
     }
 
-    int n = static_cast<int>(database.size());
-    int k = kclusters > 0 ? kclusters : defaultClusters(n);
-    if (k > n) {
-        k = n; // cannot have more clusters than points
-    }
-
-    KMeansResult clustering = kmeans(database, k, seed);
-    centroids = clustering.centroids;
-    lists.assign(k, std::vector<int>());
-    for (int i = 0; i < n; ++i) {
-        lists[clustering.assignments[i]].push_back(i);
+    // every vector of the database is assigned, also the ones of the sample
+    centroids = trainCoarseCentroids(database, kclusters, seed);
+    lists.assign(centroids.size(), std::vector<int>());
+    for (size_t i = 0; i < database.size(); ++i) {
+        lists[nearestCentroid(centroids, database[i])].push_back(static_cast<int>(i));
     }
 }
 

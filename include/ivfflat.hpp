@@ -2,12 +2,19 @@
 
 #include "index.hpp"
 
+// size of the random sample the index k-means is trained on, ceil(sqrt(n))
+int trainingSampleSize(int n);
+
 // default number of index clusters, ceil(sqrt(n))
 int defaultClusters(int n);
 
+// kclusters centroids (<= 0 for the default) from k-means on a random sample of ceil(sqrt(n)) database vectors
+// the sample grows to kclusters vectors if kclusters is larger, shared by ivfflat and ivfpq
+Matrix trainCoarseCentroids(const Matrix& database, int kclusters, unsigned seed);
+
 // inverted file flat
-// k-means on the database vectors gives kclusters coarse centroids, every vector is stored in the
-// inverted list of its centroid, a query checks the lists of its nprobe nearest centroids exactly
+// k-means on a sample of the database vectors gives kclusters coarse centroids, every vector of the database
+// is stored in the inverted list of its nearest centroid, a query checks the lists of its nprobe nearest centroids exactly
 class IVFFlat : public SearchIndex {
 public:
     // kclusters <= 0 means ceil(sqrt(n)), throws std::invalid_argument if nprobe <= 0

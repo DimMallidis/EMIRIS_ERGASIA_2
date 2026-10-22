@@ -4,7 +4,7 @@
 #include <cstdint>
 
 // inverted file with product quantization
-// coarse k-means as in ivfflat, then every vector is stored as the code of its residual r = x - c(x)
+// coarse centroids as in ivfflat (k-means on a sample), then every vector is stored as the code of its residual r = x - c(x)
 // the residual is split into M subvectors of K/M coordinates, each one is replaced by the index of its
 // nearest of the 2^nbits centroids of that subspace (codebook)
 // a query computes, for every probed list, a lookup table of the distances of its own residual
