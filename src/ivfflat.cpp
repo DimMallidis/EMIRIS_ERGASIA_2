@@ -19,9 +19,10 @@ int trainingSampleSize(int n) {
     return s;
 }
 
-// default number of index clusters, the same as the sample size
+// round(n^(1/4)), at least 5 and at most n
 int defaultClusters(int n) {
-    return trainingSampleSize(n);
+    int c = static_cast<int>(std::lround(std::pow(static_cast<double>(n), 0.25)));
+    return std::min(std::max(c, 5), n);
 }
 
 // k-means on a random sample of about sqrt(n) vectors, k cannot be larger than the sample

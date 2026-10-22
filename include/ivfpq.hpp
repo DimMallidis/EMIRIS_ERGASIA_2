@@ -12,7 +12,7 @@
 // the returned distances are these approximations, there is no exact re-ranking
 class IVFPQ : public SearchIndex {
 public:
-    // kclusters <= 0 means ceil(sqrt(n))
+    // kclusters <= 0 means defaultClusters(n)
     // throws std::invalid_argument if nprobe <= 0, M <= 0 or nbits not in [1, 8]
     IVFPQ(int kclusters, int nprobe, int M, int nbits, unsigned seed);
 

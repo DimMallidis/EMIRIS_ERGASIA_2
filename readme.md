@@ -91,8 +91,8 @@ Search methods and parameters (all optional, defaults in parentheses):
 - -exact: exhaustive search
 - -lsh: -k number of h functions in g (4), -L number of hash tables (5), -w cell length (0.05)
 - -hypercube: -kproj hypercube dimension (10), -w cell length (0.05), -M max candidate points (500), -probes max vertices checked (10)
-- -ivfflat: -kclusters number of clusters (ceil(sqrt(n))), -nprobe lists checked (5)
-- -ivfpq: -kclusters (ceil(sqrt(n))), -nprobe (5), -M number of subvectors, K must be divisible by M (16), -nbits 2^nbits codewords per subspace (8)
+- -ivfflat: -kclusters number of clusters (round(n^(1/4)), at least 5), -nprobe lists checked (5)
+- -ivfpq: -kclusters (round(n^(1/4)), at least 5), -nprobe (5), -M number of subvectors, K must be divisible by M (16), -nbits 2^nbits codewords per subspace (8)
 - -w, -M, -kclusters and -nprobe are shared by the methods that use them, only the chosen method reads them
 
 Output file format:

@@ -5,7 +5,7 @@
 // size of the random sample the index k-means is trained on, ceil(sqrt(n))
 int trainingSampleSize(int n);
 
-// default number of index clusters, ceil(sqrt(n))
+// default number of index clusters, round(n^(1/4)) but at least 5, the final value is chosen on the validation set
 int defaultClusters(int n);
 
 // kclusters centroids (<= 0 for the default) from k-means on a random sample of ceil(sqrt(n)) database vectors
@@ -17,7 +17,7 @@ Matrix trainCoarseCentroids(const Matrix& database, int kclusters, unsigned seed
 // is stored in the inverted list of its nearest centroid, a query checks the lists of its nprobe nearest centroids exactly
 class IVFFlat : public SearchIndex {
 public:
-    // kclusters <= 0 means ceil(sqrt(n)), throws std::invalid_argument if nprobe <= 0
+    // kclusters <= 0 means defaultClusters(n), throws std::invalid_argument if nprobe <= 0
     IVFFlat(int kclusters, int nprobe, unsigned seed);
 
     void build(const Matrix& database) override;

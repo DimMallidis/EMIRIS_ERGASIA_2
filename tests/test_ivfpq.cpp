@@ -58,7 +58,7 @@ TEST(ivfpq_defaults_and_edges) {
     Matrix db = randomHistograms(64, 16, 4);
     IVFPQ index(0, 1, 16, 8, 1);
     index.build(db);
-    CHECK(index.clusters() == 8);
+    CHECK(index.clusters() == 5);
     CHECK(index.search(db[0], 100).size() <= db.size());
 
     Matrix empty;
