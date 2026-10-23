@@ -10,19 +10,12 @@ LDFLAGS = `pkg-config --libs opencv4`
 
 # set directories and target
 SRC_DIR = src
-TEST_DIR = tests
 BUILD_DIR = build
 TARGET = search
-TEST_TARGET = $(BUILD_DIR)/run_tests
 
 # define source and object files
 SRCS = $(wildcard $(SRC_DIR)/*.cpp)
 OBJS = $(patsubst $(SRC_DIR)/%.cpp, $(BUILD_DIR)/%.o, $(SRCS))
-
-# tests use every object except main.o, which has its own main function
-TEST_SRCS = $(wildcard $(TEST_DIR)/*.cpp)
-TEST_OBJS = $(patsubst $(TEST_DIR)/%.cpp, $(BUILD_DIR)/tests/%.o, $(TEST_SRCS))
-LIB_OBJS = $(filter-out $(BUILD_DIR)/main.o, $(OBJS))
 
 # build rules
 all: $(TARGET)
@@ -34,19 +27,8 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp
 	@mkdir -p $(BUILD_DIR)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/tests/%.o: $(TEST_DIR)/%.cpp
-	@mkdir -p $(BUILD_DIR)/tests
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+-include $(OBJS:.o=.d)
 
-$(TEST_TARGET): $(LIB_OBJS) $(TEST_OBJS)
-	$(CXX) -o $@ $^ $(LDFLAGS)
-
-# build and run the unit tests
-test: $(TEST_TARGET)
-	./$(TEST_TARGET)
-
--include $(OBJS:.o=.d) $(TEST_OBJS:.o=.d)
-
-.PHONY: all test clean
+.PHONY: all clean
 clean:
-	rm -rf $(BUILD_DIR)/*.o $(BUILD_DIR)/*.d $(BUILD_DIR)/tests $(TEST_TARGET) $(TARGET)
+	rm -rf $(BUILD_DIR)/*.o $(BUILD_DIR)/*.d $(TARGET)

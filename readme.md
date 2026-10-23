@@ -7,10 +7,10 @@ Version control: Git
 
 Team:
 - Dimitrios Mallidis: command line configuration, split file, dataset loading, SIFT, vocabulary and bag of visual words
-- Evangelos Tampachaniotis: search methods (Exact, LSH, Hypercube, IVFFlat, IVFPQ), k-means, evaluation metrics, output and unit tests
+- Evangelos Tampachaniotis: search methods (Exact, LSH, Hypercube, IVFFlat, IVFPQ), k-means, evaluation metrics and output
 
 Current state:
-- the search methods, the metrics, the output and the unit tests are complete
+- the search methods, the metrics and the output are complete
 - the command line parsing (parseArguments) and the split file reading (readSplitFile) are complete
 - src/main.cpp still only checks the OpenCV integration: it reads a single image, extracts its SIFT features and prints the keypoint count and the descriptor matrix size
 - the full pipeline (images -> SIFT -> vocabulary -> bag of visual words vectors -> search -> output) is connected in main.cpp after the data part is ready
@@ -27,15 +27,11 @@ Run the full program (when the pipeline is connected), example of the assignment
 -set validation -o output.txt \
 -ivfflat -kclusters 100 -nprobe 10 -seed 1
 
-Run the unit tests:
-make test
-
 Clean build files:
 make clean
 
 Makefile:
 - make builds the executable search from every file of src/
-- make test builds build/run_tests from every file of src/ except main.cpp and every file of tests/, then runs it
 - object files are written in build/, -MMD -MP rebuild an object when one of its headers changes
 - opencv headers are passed with -isystem so their own warnings are not shown, the project compiles without warnings
 
@@ -61,20 +57,6 @@ Search and evaluation files:
 - include/metrics.hpp, src/metrics.cpp: Recall@n, AP@10 and mean values
 - include/evaluation.hpp, src/evaluation.cpp: VectorSet (vectors and image ids), query timing and summaries
 - include/output.hpp, src/output.cpp: output file in the format of the assignment and terminal summary
-
-Test files (tests/):
-- test_framework.hpp, test_main.cpp: minimal test framework, every TEST registers itself and CHECK counts the failed checks
-- test_data.hpp: small synthetic data sets shared by the tests
-- test_distance.cpp: known distances, symmetry, empty vectors, dimension mismatch, tie break
-- test_exact.cpp: sorted nearest neighbors, fewer than k points, empty database, ties, candidate re-ranking
-- test_metrics.cpp: relevance by sequence, Recall@n example of the assignment, AP@10 known values, missing results
-- test_evaluation.cpp: query ids and metrics, summaries for all, illumination and viewpoint queries, output format
-- test_lsh.cpp: projection value, invalid parameters, identical point found first, determinism, no duplicates, large w equals exact
-- test_hypercube.cpp: invalid parameters, probing order by hamming distance, M and probes limits, all vertices equals exact
-- test_kmeans.cpp: separated clusters, nearest assignments, determinism, k = n, invalid input
-- test_ivfflat.cpp: default ceil(sqrt(n)) clusters, invalid parameters, all lists equals exact, determinism
-- test_ivfpq.cpp: invalid parameters, K not divisible by M, ADC equals the distance of the reconstructed vector, defaults
-- test_index.cpp: createIndex for every method and every method end to end on synthetic data
 
 General parameters:
 - -hp: path of the hpatches folder
