@@ -1,0 +1,370 @@
+\documentclass[conference]{IEEEtran}
+% ρυθμίσεις ελληνικών από το παράρτημα της εκφώνησης (pdfLaTeX, UTF-8)
+\usepackage[utf8]{inputenc}
+\usepackage[LGR,T1]{fontenc}
+\usepackage[greek,english]{babel}
+\usepackage{textalpha}
+\DeclareFontFamilySubstitution{LGR}{ptm}{Tempora-TLF}
+\DeclareFontShape{LGR}{ptm}{m}{sc}{<->ssub * Tempora-TLF/m/n}{}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{url}
+
+% σημάδι για ό,τι μένει να συμπληρωθεί, βγαίνει κόκκινο στο PDF
+\newcommand{\fillme}[1]{\textcolor{red}{[#1]}}
+% κενό σχήμα μέχρι να μπει το πραγματικό με \includegraphics
+\newcommand{\figplaceholder}[1]{\fbox{\parbox[c][3.5cm][c]{0.9\columnwidth}{\centering\fillme{#1}}}}
+
+\begin{document}
+
+\title{Πειραματική Μελέτη Αναζήτησης Εικόνων με Bag of Visual Words:\\
+Exact, LSH, Hypercube, IVFFlat και IVFPQ}
+
+\author{
+\IEEEauthorblockN{Δημήτριος Μαλλίδης}
+\IEEEauthorblockA{ΑΜ: \fillme{ΑΜ}\\ \fillme{email}}
+\and
+\IEEEauthorblockN{Ευάγγελος Ταμπαχανιώτης}
+\IEEEauthorblockA{ΑΜ: \fillme{ΑΜ}\\ \fillme{email}}
+\and
+\IEEEauthorblockN{Ανάπτυξη Λογισμικού για Αλγοριθμικά Προβλήματα}
+\IEEEauthorblockA{Τμήμα Πληροφορικής και Τηλεπικοινωνιών, ΕΚΠΑ\\ Χειμερινό εξάμηνο 2026}
+}
+
+\maketitle
+
+\begin{abstract}
+\fillme{4--6 προτάσεις: το πρόβλημα, η αναπαράσταση BoVW, οι πέντε μέθοδοι, το βασικό
+εύρημα της σύγκρισης.}
+\end{abstract}
+
+\begin{IEEEkeywords}
+image retrieval, bag of visual words, SIFT, LSH, hypercube, IVFFlat, IVFPQ
+\end{IEEEkeywords}
+
+% ==================================================================
+\section{Εισαγωγή}
+
+\subsection{Ορισμός του προβλήματος}
+\fillme{Δοθείσας εικόνας-ερωτήματος (εικόνα 1 μιας ακολουθίας HPatches) ζητούνται οι 10
+πιο κοντινές εικόνες μιας βάσης που περιέχει τις υπόλοιπες εικόνες του HPatches και $D$
+distractors από το MIRFlickr. Κάθε εικόνα αναπαρίσταται με ένα διάνυσμα $K$ διαστάσεων
+και η ομοιότητα είναι η ευκλείδεια απόσταση. Γιατί η εξαντλητική αναζήτηση ακριβαίνει
+όσο μεγαλώνει το $D$.}
+
+\subsection{Στόχος της εργασίας}
+Υλοποιήσαμε και συγκρίναμε τις εξής μεθόδους αναζήτησης:
+\begin{itemize}
+\item \textbf{Exact Search}: εξαντλητική αναζήτηση, βάση σύγκρισης.
+\item \textbf{LSH}: τυχαίες προβολές που φέρνουν κοντινά σημεία στον ίδιο κάδο.
+\item \textbf{Hypercube}: προβολή στις κορυφές δυαδικού υπερκύβου και εξέταση γειτονικών κορυφών.
+\item \textbf{IVFFlat}: χωρισμός της βάσης σε λίστες με k-means.
+\item \textbf{IVFPQ}: IVFFlat με product quantization των υπολοίπων.
+\end{itemize}
+Η σύγκριση γίνεται ως προς Recall@5, Recall@10, mAP@10 και μέσο χρόνο αναζήτησης για
+$D \in \{1000, 5000, 10000, 25000\}$, συνολικά και ξεχωριστά για τις ακολουθίες
+illumination και viewpoint.
+
+% ==================================================================
+\section{Θεωρητικό υπόβαθρο}
+
+\subsection{Αναζήτηση προσεγγιστικού πλησιέστερου γείτονα}
+Μια μέθοδος προσεγγιστικής αναζήτησης (ANN) επιστρέφει σημείο $x$ με
+\begin{equation}
+\|q - x\| \le (1 + \epsilon)\,\|q - x^*\|
+\end{equation}
+όπου $x^*$ ο ακριβής πλησιέστερος γείτονας. \fillme{Ανταλλαγή ποιότητας με ταχύτητα,
+οικογένειες μεθόδων (hashing, quantization), κόστος κατασκευής ευρετηρίου έναντι κόστους
+ερωτήματος.}
+
+\subsection{Bag of Visual Words}
+\fillme{Τοπικοί περιγραφητές SIFT, λεξιλόγιο $K$ οπτικών λέξεων με k-means, ιστόγραμμα
+λέξεων ως διάνυσμα εικόνας. Αναφορά στα \cite{lowe, sivic}.}
+
+\subsection{Συσταδοποίηση και κβάντιση}
+\textbf{k-means (Lloyd).} Με αρχικοποίηση k-means++ \cite{kmeanspp}, εναλλάσσονται η
+ανάθεση κάθε σημείου στο πλησιέστερο κέντρο και ο υπολογισμός κάθε κέντρου ως μέσου όρου,
+ελαχιστοποιώντας
+\begin{equation}
+E = \sum_{i=1}^{n} \min_j \|x_i - c_j\|^2 .
+\end{equation}
+
+\textbf{Product Quantization.} \fillme{Χωρισμός του διανύσματος σε $M$ υποδιανύσματα,
+ξεχωριστό λεξικό $2^{nbits}$ κέντρων ανά υποχώρο \cite{jegou}.}
+
+\textbf{Κβάντιση υπολοίπων.} \fillme{Στο IVFPQ κβαντίζεται το $r(x) = x - c(x)$.}
+
+\subsection{Μετρικές}
+Για ερώτημα $Q$, σχετικές εικόνες $R(Q)$ είναι οι εικόνες 2--6 της ίδιας ακολουθίας
+($|R(Q)| = 5$), ενώ οι εικόνες του MIRFlickr δεν είναι ποτέ σχετικές.
+\begin{itemize}
+\item \textbf{Recall@$n$}, $n \in \{5, 10\}$:
+\begin{equation}
+\text{Recall@}n = \frac{|\text{Top}_n(Q) \cap R(Q)|}{5}
+\end{equation}
+\item \textbf{AP@10}, με $r_1 < \dots < r_m$ τις θέσεις των σχετικών εικόνων στις 10 πρώτες:
+\begin{equation}
+\text{AP@10} = \frac{1}{5}\sum_{j=1}^{m} \frac{j}{r_j}
+\end{equation}
+\item \textbf{mAP@10}: ο μέσος όρος του AP@10 όλων των ερωτημάτων.
+\item \textbf{Μέσος χρόνος αναζήτησης}: σε ms ανά ερώτημα, μόνο γύρω από την κλήση της
+αναζήτησης (χωρίς ανάγνωση εικόνων, SIFT, διανυσματοποίηση ή κατασκευή ευρετηρίου).
+\end{itemize}
+
+% ==================================================================
+\section{Μεθοδολογία}
+Όλες οι μέθοδοι χρησιμοποιούν τετραγωνική ευκλείδεια απόσταση, που δίνει την ίδια
+κατάταξη με την ευκλείδεια χωρίς τον υπολογισμό ρίζας.
+
+\subsection{Exact Search}
+Υπολογίζεται η απόσταση από όλα τα $n$ διανύσματα της βάσης και κρατούνται τα 10 καλύτερα
+σε max heap μεγέθους 10.
+
+\textbf{Παράμετροι.} Καμία.
+
+\subsection{Locality Sensitive Hashing (LSH)}
+\textbf{Θεωρία.} Κάθε συνάρτηση κατακερματισμού είναι
+\begin{equation}
+h(x) = \left\lfloor \frac{v \cdot x + t}{w} \right\rfloor,\quad v \sim \mathcal{N}(0, I),\; t \sim U[0, w)
+\end{equation}
+και κάθε πίνακας χρησιμοποιεί $g(x) = (h_1(x), \dots, h_k(x))$ \cite{datar}.
+
+\textbf{Υλοποίηση.} \fillme{$L$ ανεξάρτητοι πίνακες κατακερματισμού, συλλογή υποψηφίων από
+τους κάδους του ερωτήματος, αφαίρεση διπλοτύπων, επανακατάταξη με ακριβή απόσταση.}
+
+\textbf{Παράμετροι.}
+\begin{itemize}
+\item $k$: πλήθος συναρτήσεων $h$ στη $g$ (προεπιλογή 4).
+\item $L$: πλήθος πινάκων (προεπιλογή 5).
+\item $w$: πλάτος κελιού (προεπιλογή 0.05).
+\end{itemize}
+
+\subsection{Hypercube}
+\textbf{Θεωρία.} Κάθε διάνυσμα προβάλλεται στην κορυφή
+$(f_1(h_1(x)), \dots, f_{k_{proj}}(h_{k_{proj}}(x))) \in \{0,1\}^{k_{proj}}$.
+
+\textbf{Υλοποίηση.} \fillme{Πώς υλοποιείται η $f_i$. Στο ερώτημα εξετάζονται κορυφές με
+αύξουσα απόσταση Hamming μέχρι $probes$ κορυφές ή $M$ σημεία. Επανακατάταξη με ακριβή
+απόσταση.}
+
+\textbf{Παράμετροι.}
+\begin{itemize}
+\item $k_{proj}$: διάσταση του υπερκύβου (προεπιλογή 10).
+\item $w$: πλάτος κελιού (προεπιλογή 0.05).
+\item $M$: μέγιστο πλήθος υποψηφίων σημείων (προεπιλογή 500).
+\item $probes$: μέγιστο πλήθος κορυφών (προεπιλογή 10).
+\end{itemize}
+
+\subsection{IVFFlat}
+\textbf{Υλοποίηση.} Από τα $n$ διανύσματα της βάσης επιλέγεται τυχαία (με σταθερό seed)
+δείγμα $\lceil\sqrt{n}\,\rceil$ διανυσμάτων και σε αυτό εφαρμόζεται k-means με k-means++,
+που σταματά όταν καμία ανάθεση δεν αλλάζει ή μετά από 25 επαναλήψεις. Στη συνέχεια
+\emph{όλα} τα $n$ διανύσματα, μαζί με αυτά του δείγματος, ανατίθενται στο πλησιέστερο κέντρο
+και καταχωρίζονται στην αντίστοιχη λίστα, ώστε καμία εικόνα να μην αποκλείεται από την
+αναζήτηση. Στο ερώτημα ελέγχονται εξαντλητικά οι $nprobe$ πλησιέστερες λίστες.
+
+\textbf{Παράμετροι.}
+\begin{itemize}
+\item $k_{clusters}$: πλήθος λιστών, διαφορετικό από το μέγεθος του δείγματος
+(προεπιλογή $\max(5, \mathrm{round}(n^{1/4}))$, η τελική τιμή επιλέγεται στο validation
+μέσα στο $[5, n^{1/4}]$).
+\item $nprobe$: λίστες που ελέγχονται (προεπιλογή 5).
+\end{itemize}
+
+\subsection{IVFPQ}
+\textbf{Υλοποίηση.} Τα κέντρα και οι λίστες κατασκευάζονται όπως στο IVFFlat. Το υπόλοιπο κάθε σημείου χωρίζεται σε $M$
+υποδιανύσματα διάστασης $K/M$ και κωδικοποιείται με $2^{nbits}$ κέντρα ανά υποχώρο. Η
+κατάταξη γίνεται με asymmetric distance computation (ADC), χωρίς επανακατάταξη με την
+ακριβή απόσταση. Τα λεξικά PQ εκπαιδεύονται στα υπόλοιπα όλων των $n$ διανυσμάτων.
+\fillme{Πίνακες αποστάσεων ανά λίστα που ελέγχεται.}
+
+\textbf{Παράμετροι.}
+\begin{itemize}
+\item $k_{clusters}$, $nprobe$: όπως στο IVFFlat.
+\item $M$: πλήθος υποδιανυσμάτων, το $K$ πρέπει να διαιρείται με το $M$ (προεπιλογή 16).
+\item $nbits$: $2^{nbits}$ κέντρα ανά υποχώρο (προεπιλογή 8).
+\end{itemize}
+
+% ==================================================================
+\section{Σύνολα δεδομένων}
+
+\subsection{HPatches}
+\fillme{Πλήθος ακολουθιών, 6 εικόνες ανά ακολουθία, i\_* (illumination) και v\_*
+(viewpoint) \cite{hpatches}. Διαχωρισμός train/validation/test από το split.txt και
+πλήθος ακολουθιών ανά σύνολο.}
+
+\subsection{MIRFlickr}
+\fillme{Εικόνες distractors \cite{mirflickr}, ποιες $D$ εικόνες προστίθενται στη βάση
+για κάθε τιμή του $D$.}
+
+% ==================================================================
+\section{Πειραματική διάταξη}
+
+\subsection{Υλικό και σύστημα}
+\fillme{CPU, πυρήνες, RAM, λειτουργικό σύστημα, πλήθος νημάτων.}
+
+\subsection{Λογισμικό}
+C++20, g++ \fillme{έκδοση} με \texttt{-O2}, OpenCV \fillme{έκδοση} μόνο για ανάγνωση
+εικόνων και SIFT, Makefile, Git.
+
+\subsection{Προεπεξεργασία}
+\fillme{SIFT με έως $S$ περιγραφητές ανά εικόνα, λεξιλόγιο από περιγραφητές μόνο του train
+set, BoVW διανύσματα, κανονικοποίηση, cache των διανυσμάτων ώστε η προεπεξεργασία να
+γίνεται μία φορά για ίδιες παραμέτρους. Χρόνος προεπεξεργασίας.}
+
+\subsection{Ρύθμιση παραμέτρων και πρωτόκολλο αξιολόγησης}
+Οι παράμετροι κάθε μεθόδου επιλέγονται στο validation set και οι τελικές μετρήσεις
+γίνονται στο test set. Κοινές παράμετροι: $K = \fillme{256}$, $S = \fillme{500}$,
+seed $= 1$. \fillme{Ποιο κριτήριο χρησιμοποιήθηκε για την επιλογή, π.χ. το καλύτερο mAP@10
+με χρόνο κάτω από ένα όριο.}
+
+% ==================================================================
+\section{Πειράματα}
+% κάθε υποενότητα: τι δοκιμάστηκε στο validation, ποια τιμή κρατήθηκε και γιατί
+
+\subsection{Αποτελέσματα Exact Search}
+\fillme{Ποιότητα και χρόνος για κάθε $D$, που αποτελούν το άνω όριο ποιότητας για τις
+υπόλοιπες μεθόδους.}
+
+\subsection{Αποτελέσματα LSH}
+\fillme{Πλέγμα τιμών $k$, $L$, $w$ στο validation και σχολιασμός.}
+\begin{figure}[htbp]
+\centering
+\figplaceholder{LSH: mAP@10 ως προς χρόνο για το πλέγμα παραμέτρων}
+\caption{LSH στο validation set.}
+\label{fig:lsh}
+\end{figure}
+
+\subsection{Αποτελέσματα Hypercube}
+\fillme{Πλέγμα τιμών $k_{proj}$, $w$, $M$, $probes$ στο validation και σχολιασμός.}
+\begin{figure}[htbp]
+\centering
+\figplaceholder{Hypercube: mAP@10 ως προς χρόνο για το πλέγμα παραμέτρων}
+\caption{Hypercube στο validation set.}
+\label{fig:hypercube}
+\end{figure}
+
+\subsection{Αποτελέσματα IVFFlat}
+\fillme{Πλέγμα τιμών $k_{clusters}$, $nprobe$ στο validation και σχολιασμός.}
+\begin{figure}[htbp]
+\centering
+\figplaceholder{IVFFlat: mAP@10 ως προς nprobe}
+\caption{IVFFlat στο validation set.}
+\label{fig:ivfflat}
+\end{figure}
+
+\subsection{Αποτελέσματα IVFPQ}
+\fillme{Πλέγμα τιμών $k_{clusters}$, $nprobe$, $M$, $nbits$ στο validation και σχολιασμός.}
+\begin{figure}[htbp]
+\centering
+\figplaceholder{IVFPQ: mAP@10 ως προς χρόνο για το πλέγμα παραμέτρων}
+\caption{IVFPQ στο validation set.}
+\label{fig:ivfpq}
+\end{figure}
+
+\subsection{Συγκριτική ανάλυση}
+\begin{table}[htbp]
+\caption{Τελικές παράμετροι ανά μέθοδο}
+\label{tab:params}
+\centering
+\begin{tabular}{ll}
+\toprule
+Μέθοδος & Παράμετροι \\
+\midrule
+LSH       & $k = \fillme{}$, $L = \fillme{}$, $w = \fillme{}$ \\
+Hypercube & $k_{proj} = \fillme{}$, $w = \fillme{}$, $M = \fillme{}$, $probes = \fillme{}$ \\
+IVFFlat   & $k_{clusters} = \fillme{}$, $nprobe = \fillme{}$ \\
+IVFPQ     & $k_{clusters} = \fillme{}$, $nprobe = \fillme{}$, $M = \fillme{}$, $nbits = \fillme{}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% τιμές από results/test/summary.csv, group = all
+\begin{table*}[htbp]
+\caption{Αποτελέσματα στο test set για όλα τα ερωτήματα (χρόνος σε ms ανά ερώτημα)}
+\label{tab:all}
+\centering
+\begin{tabular}{l|cccc|cccc|cccc|cccc}
+\toprule
+& \multicolumn{4}{c|}{$D = 1000$} & \multicolumn{4}{c|}{$D = 5000$}
+& \multicolumn{4}{c|}{$D = 10000$} & \multicolumn{4}{c}{$D = 25000$} \\
+Μέθοδος & R@5 & R@10 & mAP & t & R@5 & R@10 & mAP & t
+        & R@5 & R@10 & mAP & t & R@5 & R@10 & mAP & t \\
+\midrule
+Exact     & & & & & & & & & & & & & & & & \\
+LSH       & & & & & & & & & & & & & & & & \\
+Hypercube & & & & & & & & & & & & & & & & \\
+IVFFlat   & & & & & & & & & & & & & & & & \\
+IVFPQ     & & & & & & & & & & & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[htbp]
+\centering
+\figplaceholder{mAP@10 ως προς $D$, μία γραμμή ανά μέθοδο}
+\caption{mAP@10 ως προς το πλήθος των distractors $D$.}
+\label{fig:map_d}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\figplaceholder{μέσος χρόνος ως προς $D$, λογαριθμικός άξονας}
+\caption{Μέσος χρόνος αναζήτησης ως προς $D$.}
+\label{fig:time_d}
+\end{figure}
+
+\fillme{Σχέση ποιότητας και χρόνου καθώς αυξάνεται το $D$: πώς κλιμακώνεται ο χρόνος κάθε
+μεθόδου και πόσο πέφτει το mAP@10 με περισσότερους distractors.}
+
+\begin{table}[htbp]
+\caption{mAP@10 ανά τύπο ακολουθίας για $D = 25000$}
+\label{tab:groups}
+\centering
+\begin{tabular}{lccc}
+\toprule
+Μέθοδος & Όλα & Illumination & Viewpoint \\
+\midrule
+Exact     & & & \\
+LSH       & & & \\
+Hypercube & & & \\
+IVFFlat   & & & \\
+IVFPQ     & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\fillme{Σύγκριση illumination και viewpoint: ποιος τύπος είναι δυσκολότερος και γιατί.}
+
+% ==================================================================
+\section{Παρατηρήσεις}
+\fillme{Παρατηρήσεις πέρα από την ανάγνωση των πινάκων, π.χ. γιατί η IVFPQ χάνει ποιότητα
+(ADC χωρίς επανακατάταξη), ευαισθησία των LSH/Hypercube στο $w$, κόστος κατασκευής
+ευρετηρίου, ερωτήματα με λιγότερα από 10 αποτελέσματα, περιορισμοί του BoVW.}
+
+% ==================================================================
+\section{Συμπεράσματα}
+\fillme{3--5 προτάσεις: ποια μέθοδος προτείνεται για ποιο μέγεθος βάσης και γιατί.}
+
+% ==================================================================
+\begin{thebibliography}{00}
+\bibitem{lowe} D. G. Lowe, ``Distinctive image features from scale-invariant keypoints,''
+\textit{Int. J. Comput. Vision}, vol. 60, no. 2, pp. 91--110, 2004.
+\bibitem{sivic} J. Sivic and A. Zisserman, ``Video Google: a text retrieval approach to object
+matching in videos,'' in \textit{Proc. ICCV}, 2003, pp. 1470--1477.
+\bibitem{hpatches} V. Balntas, K. Lenc, A. Vedaldi and K. Mikolajczyk, ``HPatches: a benchmark
+and evaluation of handcrafted and learned local descriptors,'' in \textit{Proc. CVPR}, 2017.
+\bibitem{mirflickr} M. J. Huiskes and M. S. Lew, ``The MIR Flickr retrieval evaluation,''
+in \textit{Proc. ACM MIR}, 2008.
+\bibitem{datar} M. Datar, N. Immorlica, P. Indyk and V. S. Mirrokni, ``Locality-sensitive hashing
+scheme based on p-stable distributions,'' in \textit{Proc. SoCG}, 2004, pp. 253--262.
+\bibitem{jegou} H. J\'egou, M. Douze and C. Schmid, ``Product quantization for nearest neighbor
+search,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 33, no. 1, pp. 117--128, 2011.
+\bibitem{kmeanspp} D. Arthur and S. Vassilvitskii, ``k-means++: the advantages of careful seeding,''
+in \textit{Proc. SODA}, 2007, pp. 1027--1035.
+\end{thebibliography}
+
+\end{document}
