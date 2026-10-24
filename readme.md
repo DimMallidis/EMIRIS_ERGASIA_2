@@ -109,4 +109,5 @@ Notes:
 - distances are squared euclidean, they give the same ranking as the euclidean distance without the sqrt
 - k-means stops when no assignment changes or after 25 iterations
 - the index k-means of IVFFlat and IVFPQ is trained on a random sample of ceil(sqrt(n)) database vectors, then every database vector is assigned to its nearest centroid, the PQ codebooks are trained on the residuals of all n vectors
+- mirflickr images without SIFT descriptors are replaced by the next ones, if fewer than D of the 25000 images are valid (D = 25000) all valid images are used and their number is printed ("MIRFlickr distractors in the database")
 - with the same seed every method gives the same results on every run

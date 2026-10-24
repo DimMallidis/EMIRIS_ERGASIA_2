@@ -1,7 +1,9 @@
 #include "cached_preprocess.hpp"
 #include "preprocess.hpp"
 #include "vector_cache.hpp"
+#include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <iostream>
 #include <sstream>
@@ -85,24 +87,36 @@ void loadOrBuildVectors(const Config& config, const DatasetSplit& split, const M
     }
 
     // mirflickr distractors, computed again only if the cache has less than D images
+    // and does not already hold every valid image of the folder
     std::string mirflickr_file = cacheFile(cache_dir, key + "_mirflickr");
+    std::string complete_file = cacheFile(cache_dir, key + "_mirflickr_complete");
     VectorSet mirflickr;
     bool cached = loadVectorSet(mirflickr_file, mirflickr);
-    if (config.D > 0 && (!cached || mirflickr.ids.size() < static_cast<size_t>(config.D))) {
+    bool complete = cached && fs::exists(complete_file);
+    if (config.D > 0 && (!cached || (mirflickr.ids.size() < static_cast<size_t>(config.D) && !complete))) {
         // no hpatches sequences, so only the mirflickr part of the preprocessing runs
         std::vector<ImageVector> unused_queries;
         std::vector<ImageVector> mirflickr_images;
         buildQueriesAndDatabase(config, {}, centers, unused_queries, mirflickr_images);
         mirflickr = toVectorSet(mirflickr_images);
         saveVectorSet(mirflickr_file, mirflickr);
+        fs::remove(complete_file);
+
+        // fewer than D images means that every file was read, the marker keeps the next runs from reading them again
+        if (mirflickr.ids.size() < static_cast<size_t>(config.D)) {
+            std::ofstream(complete_file).put('\n');
+        }
     }
     else if (config.D > 0) {
-        std::cout << "MIRFlickr vectors loaded from the cache (" << mirflickr.ids.size() << " images, using the first " << config.D << ")\n";
+        std::cout << "MIRFlickr vectors loaded from the cache (" << mirflickr.ids.size() << " images, using the first "
+                  << std::min(config.D, static_cast<int>(mirflickr.ids.size())) << ")\n";
     }
 
-    // database: hpatches images first, then the first D mirflickr images
+    // database: hpatches images first, then the first D mirflickr images, or all of them if there are fewer valid ones
     database = hpatches;
-    for (int i = 0; i < config.D; ++i) {
+    int distractors = std::min(config.D, static_cast<int>(mirflickr.ids.size()));
+    std::cout << "MIRFlickr distractors in the database: " << distractors << "\n";
+    for (int i = 0; i < distractors; ++i) {
         database.vectors.push_back(mirflickr.vectors[i]);
         database.ids.push_back(mirflickr.ids[i]);
     }

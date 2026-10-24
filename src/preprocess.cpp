@@ -401,9 +401,15 @@ void buildQueriesAndDatabase(const Config& config,
         }
     }
 
-    // throw an error if we ran through all 25000 files and still couldnt collect D valid images
+    // no valid image at all means a wrong -mir path
+    if (config.D > 0 && collected_mir == 0) {
+        throw std::runtime_error("Error: Could not collect any valid MIRFlickr image. Check -mir path.");
+    }
+
+    // with all 25000 files read there is no image left to replace the rejected ones, so every valid image is used
     if (collected_mir < config.D) {
-        throw std::runtime_error("Error: Could not collect D valid MIRFlickr images. Check -mir path.");
+        std::cout << "  Only " << collected_mir << " of the " << max_mir_files
+                  << " MIRFlickr images have SIFT descriptors, all of them are used\n";
     }
 
     // debug, print final counts of queries and database vectors
