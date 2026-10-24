@@ -39,6 +39,9 @@ Datasets (not part of the repository, ignored by .gitignore):
 - hpatches/: one folder per sequence, i_* illumination and v_* viewpoint, images 1.ppm to 6.ppm
 - mirflickr/: distractor images im*.jpg
 - split.txt: sequence name and set (train, validation or test) on every line
+- the datasets can be in any folder, -hp, -mir and -split take relative or absolute paths
+- -hp may also be the folder that contains hpatches-sequences-release/ and -mir the folder that contains the extracted mirflickr/
+- the paths are checked before the preprocessing, a wrong path stops the program with a message
 
 Configuration and data files:
 - include/config.hpp, src/config.cpp: Config struct with every command line parameter, parseArguments, DatasetSplit and readSplitFile
