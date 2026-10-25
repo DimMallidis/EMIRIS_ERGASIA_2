@@ -9,23 +9,19 @@ Team:
 - Dimitrios Mallidis: command line configuration, split file, dataset loading, SIFT, vocabulary and bag of visual words
 - Evangelos Tampachaniotis: search methods (Exact, LSH, Hypercube, IVFFlat, IVFPQ), k-means, evaluation metrics and output
 
-Current state:
-- the search methods, the metrics and the output are complete
-- the command line parsing (parseArguments) and the split file reading (readSplitFile) are complete
-- src/main.cpp still only checks the OpenCV integration: it reads a single image, extracts its SIFT features and prints the keypoint count and the descriptor matrix size
-- the full pipeline (images -> SIFT -> vocabulary -> bag of visual words vectors -> search -> output) is connected in main.cpp after the data part is ready
+Pipeline (src/main.cpp):
+- images -> SIFT -> vocabulary (k-means on the train sequences) -> bag of visual words vectors -> index of the chosen method -> search -> output file and terminal summary
 
 Compile the code:
 make
 
-Run the executable with a test image (current main.cpp):
-./search hpatches/v_bird/1.ppm
-
-Run the full program (when the pipeline is connected), example of the assignment:
+Run the program, e.g. IVFFlat on the validation set with D = 10000:
 ./search -hp hpatches -mir mirflickr \
--split split.txt -vocab 256 -S 500 -D 10000 \
+-split data/split.txt -vocab 256 -S 500 -D 10000 \
 -set validation -o output.txt \
--ivfflat -kclusters 100 -nprobe 10 -seed 1
+-ivfflat -kclusters 10 -nprobe 2 -seed 1
+
+- the output file and the terminal output (.log) of every run are kept in results/<set>/runs/
 
 Clean build files:
 make clean
@@ -45,7 +41,14 @@ Datasets (not part of the repository, ignored by .gitignore):
 
 Configuration and data files:
 - include/config.hpp, src/config.cpp: Config struct with every command line parameter, parseArguments, DatasetSplit and readSplitFile
-- src/main.cpp: entry point of the program
+- src/main.cpp: entry point of the program, checks the parameters and the dataset paths and runs the pipeline
+- data/split.txt: split of the HPatches sequences (70 train, 23 validation, 23 test)
+
+Preprocessing files:
+- include/preprocess.hpp, src/preprocess.cpp: SIFT extraction with OpenCV, sampling of up to S descriptors per train image, k-means of the vocabulary and bag of visual words vectors normalized to sum 1
+- include/cached_preprocess.hpp, src/cached_preprocess.cpp: the vocabulary and the vectors are computed once and saved in cache/, the next runs with the same K, S, seed and split read them
+- include/vector_cache.hpp, src/vector_cache.cpp: binary file of the ids and vectors of a VectorSet
+
 
 Search and evaluation files:
 - include/distance.hpp, src/distance.cpp: squared euclidean distance, Matrix and Neighbor types
