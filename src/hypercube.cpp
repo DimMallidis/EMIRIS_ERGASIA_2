@@ -1,5 +1,7 @@
 #include "hypercube.hpp"
 #include "exact.hpp"
+#include <algorithm>
+#include <numeric>
 #include <stdexcept>
 
 // splitmix64 mixing function, small changes of the input change about half the output bits
@@ -48,8 +50,13 @@ void Hypercube::build(const Matrix& database) {
     h = makeProjections(kproj, static_cast<int>(database[0].size()), w, rng);
     salt = (static_cast<uint64_t>(rng()) << 32) | rng();
 
-    for (size_t p = 0; p < database.size(); ++p) {
-        buckets[vertex(database[p])].push_back(static_cast<int>(p));
+    // the points enter their vertex in random order, so when M stops the search inside a vertex
+    // the checked points do not depend on their position in the database (the hpatches images are first)
+    std::vector<int> order(database.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::shuffle(order.begin(), order.end(), rng);
+    for (int p : order) {
+        buckets[vertex(database[p])].push_back(p);
     }
 }
 
