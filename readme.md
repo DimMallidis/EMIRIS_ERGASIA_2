@@ -1,10 +1,10 @@
 1η Προγραμματιστική Εργασία, Κ23γ
 
-Ευάγγελος Ταμπαχανιώτης
-ΑΜ: 1115202100181
-
 Δημήτριος Μαλλίδης
 ΑΜ: 1115202300109
+
+Ευάγγελος Ταμπαχανιώτης
+ΑΜ: 1115202100181
 
 Language: C++20
 
@@ -78,7 +78,3 @@ Method parameters (defaults in parentheses):
   "round(n^(1/4))", minimum 5), "-nprobe" lists checked (5), "-M"
   subvectors (16), "-nbits" bits per codebook (8, or "2^nbits"
   codewords).
-
-The final method parameters are selected using the validation set. For IVF,
-the approximately "sqrt(n)" value is the training-sample size, not the
-cluster count, as discussed in our class forum with Professor Xamodrakas.
