@@ -650,29 +650,30 @@ The course guidelines suggest a few values of $K$, e.g.\ 128, 256, 512 and 1024.
 $K$ requires a new vocabulary and the vectorization of all database and MIRFlickr images
 with it, which on our machine takes about 40 minutes for all 25000 MIRFlickr images at
 $K = 256$ and longer for larger $K$. As an indicative comparison we built the vocabulary
-with $K = 128$ and ran all methods on the validation set at $D = 1000$, with the method
+with $K = 128$ and ran all methods on the validation set at $D = 1000$ and $D = 10000$, with the method
 parameters fixed to those chosen for $K = 256$ (Table~\ref{tab:vocab}). With $K = 128$ the
-exact search loses 0.025 in mAP@10 and the hashing methods lose more (0.05--0.07), since
+exact search loses 0.025 in mAP@10 at $D = 1000$ and 0.040 at $D = 10000$, and the
+hashing methods lose more (0.05--0.07), since
 with fewer visual words different images share more words and their histograms come closer
-together. The query time is shorter because every distance has half the dimensions, but
-at $D = 1000$ all times are a fraction of a millisecond and were measured while another
-experiment was running, so they are only indicative. We therefore kept $K = 256$ for all
+together. The query time is shorter because every distance has half the dimensions (at
+$D = 10000$ 1.49 against 2.73\,ms for the exact search), but the loss in quality is larger
+than the gain in time. We therefore kept $K = 256$ for all
 experiments; larger vocabularies were not examined because of their preprocessing cost.
 
 \begin{table}[htbp]
-\caption{Vocabulary size on the validation set, $D = 1000$, method parameters of $K = 256$}
+\caption{Vocabulary size on the validation set (mAP@10), method parameters of $K = 256$}
 \label{tab:vocab}
 \centering
 \begin{tabular}{lcccc}
 \toprule
-& \multicolumn{2}{c}{$K = 128$} & \multicolumn{2}{c}{$K = 256$} \\
-Method & mAP@10 & t (ms) & mAP@10 & t (ms) \\
+& \multicolumn{2}{c}{$D = 1000$} & \multicolumn{2}{c}{$D = 10000$} \\
+Method & $K = 128$ & $K = 256$ & $K = 128$ & $K = 256$ \\
 \midrule
-Exact     & 0.767 & 0.15 & 0.792 & 0.40 \\
-LSH       & 0.742 & 0.15 & 0.807 & 0.33 \\
-Hypercube & 0.739 & 0.20 & 0.792 & 0.44 \\
-IVFFlat   & 0.767 & 0.55 & 0.792 & 0.44 \\
-IVFPQ     & 0.766 & 0.45 & 0.798 & 0.40 \\
+Exact     & 0.767 & 0.792 & 0.729 & 0.769 \\
+LSH       & 0.742 & 0.807 & 0.709 & 0.761 \\
+Hypercube & 0.739 & 0.792 & 0.646 & 0.718 \\
+IVFFlat   & 0.767 & 0.792 & 0.729 & 0.770 \\
+IVFPQ     & 0.766 & 0.798 & 0.727 & 0.768 \\
 \bottomrule
 \end{tabular}
 \end{table}
