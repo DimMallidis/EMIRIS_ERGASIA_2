@@ -246,6 +246,10 @@ $k$ values. Using the full tuple as the key instead of a reduction modulo a tabl
 that two points share a bucket only when all $k$ cell indices agree. At query time the
 query is hashed in every table, the points of its $L$ buckets are merged, duplicates are
 removed with a visited array, and the candidates are re-ranked with their exact distance.
+The cost of a query is $O(LkK)$ for the $Lk$ projections of the query and $O(|C|\,K)$ for
+the re-ranking of the set $C$ of candidates; with small buckets $|C| \ll n$, so the
+query is much cheaper than the $O(nK)$ of the exact search, while the index needs
+$O(nLkK)$ time and $O(nL)$ memory.
 
 \textbf{Parameters.}
 \begin{itemize}
@@ -280,6 +284,9 @@ $d'$ vertices at distance 1, then those at distance 2, and so on. The masks with
 $d$ bits set are enumerated in increasing order with Gosper's hack. The search stops when
 $probes$ vertices have been visited or $M$ candidate points have been collected, whichever
 comes first, and the candidates are re-ranked with their exact distance.
+The cost of a query is $O(d'K)$ for the projections, at most $probes$ hash map lookups for
+the vertices and $O(\min(M, |C|)\,K)$ for the re-ranking, so it is bounded by the
+parameters and does not grow with $n$; the index needs a single table of $O(n)$ memory.
 
 \textbf{Parameters.}
 \begin{itemize}
@@ -336,6 +343,10 @@ where $\hat{r}_m(x)$ is the codeword of the $m$-th subvector of $x$. The table d
 the center of the list, so it is recomputed for every list visited. The final ranking uses
 these approximate distances directly, without re-ranking with the exact distance; this is
 the main source of the loss of quality of IVFPQ compared to IVFFlat.
+A query costs $O(k_{clusters}K)$ for the coarse centers, $O(nprobe \cdot 2^{nbits} K)$ for
+the distance tables and $O(M)$ lookups for every point of the selected lists, instead of
+$O(K)$ operations per point in IVFFlat; every vector is stored in $M$ bytes instead of
+$4K$ bytes, e.g.\ 64 instead of 1024 bytes for $K = 256$ and $M = 64$.
 
 \textbf{Parameters.}
 \begin{itemize}
