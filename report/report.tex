@@ -445,7 +445,8 @@ accurate setting that still offers a speed-up. Since the parameters are chosen s
 for every database, they are allowed to change with $D$. The chosen configurations are then
 run three more times on the validation set and three times on the test set; the metrics are
 identical in every run because of the fixed seed, and the reported time is the median of the
-three runs. The vocabulary size is kept at $K = 256$ for all experiments, after an indicative comparison with $K = 128$
+three runs. The vocabulary size is kept at $K = 256$ for all experiments, after a comparison with
+$K = 128$, 512 and 1024 on the validation set
 (Section~\ref{sec:vocab}).
 
 % ==================================================================
@@ -646,34 +647,53 @@ the single visited list is formed.
 
 \subsection{Vocabulary Size}
 \label{sec:vocab}
-The course guidelines suggest a few values of $K$, e.g.\ 128, 256, 512 and 1024. Every new
-$K$ requires a new vocabulary and the vectorization of all database and MIRFlickr images
-with it, which on our machine takes about 40 minutes for all 25000 MIRFlickr images at
-$K = 256$ and longer for larger $K$. As an indicative comparison we built the vocabulary
-with $K = 128$ and ran all methods on the validation set at $D = 1000$ and $D = 10000$, with the method
-parameters fixed to those chosen for $K = 256$ (Table~\ref{tab:vocab}). With $K = 128$ the
-exact search loses 0.025 in mAP@10 at $D = 1000$ and 0.040 at $D = 10000$, and the
-hashing methods lose more (0.05--0.07), since
-with fewer visual words different images share more words and their histograms come closer
-together. The query time is shorter because every distance has half the dimensions (at
-$D = 10000$ 1.49 against 2.73\,ms for the exact search), but the loss in quality is larger
-than the gain in time. We therefore kept $K = 256$ for all
-experiments; larger vocabularies were not examined because of their preprocessing cost.
+The course guidelines suggest a few values of $K$, e.g.\ 128, 256, 512 and 1024. We
+examined all four on the validation set at $D = 1000$ and $D = 10000$, with the method
+parameters fixed to those chosen for $K = 256$, so that only the representation changes
+(Table~\ref{tab:vocab}).
+
+\textbf{Construction of the vocabulary.} For every $K$ the same 206120 descriptors are
+sampled from the 70 training sequences ($S = 500$ per image) and clustered with k-means;
+for $K = 128$ and $K = 512$ the iterations stopped at the limit of 100 rather than by
+convergence. The cost
+of an iteration is proportional to $K$, and the vectorization of every image assigns each of
+its descriptors to the nearest of the $K$ words, so the preprocessing also grows with $K$.
+
+\textbf{Quality.} $K = 256$ gives the best mAP@10 for every method at $D = 10000$ and is
+equal to or better than every other value at $D = 1000$. With $K = 128$ the exact search
+loses 0.025 at $D = 1000$ and 0.040 at $D = 10000$, and the hashing methods lose more
+(0.05--0.07): with fewer visual words different images share more words and their
+histograms come closer together. With $K = 512$ the exact search is practically unchanged
+at $D = 1000$ (0.789) but loses 0.012 at $D = 10000$, and IVFPQ loses up to 0.055: the
+histograms become sparser, every word gets fewer descriptors and small random differences
+between images weigh more, while the method parameters tuned for $K = 256$ (e.g.\ the cell
+length $w$ and the subvector dimension $K/M$) no longer fit the new vectors exactly.
+With $K = 1024$ the loss is larger for every method (0.056 for the exact search at
+$D = 1000$ and 0.046 at $D = 10000$): an image has at most $S = 500$ descriptors, so most of
+the 1024 bins of its histogram are empty, and similar descriptors of two matching images
+often fall into different neighbouring words, so the quantization is too fine to match them.
+
+\textbf{Time.} Every distance computation is proportional to $K$, so the query time roughly
+doubles with every doubling of $K$: at $D = 10000$ the exact search needs 1.49, 2.73 and
+5.28 and 10.18\,ms for $K = 128$, 256, 512 and 1024. A larger vocabulary therefore
+costs time without improving quality, and $K = 256$ is the best trade-off; it is the value
+used in all other experiments.
 
 \begin{table}[htbp]
 \caption{Vocabulary size on the validation set (mAP@10), method parameters of $K = 256$}
 \label{tab:vocab}
 \centering
-\begin{tabular}{lcccc}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccc|cccc}
 \toprule
-& \multicolumn{2}{c}{$D = 1000$} & \multicolumn{2}{c}{$D = 10000$} \\
-Method & $K = 128$ & $K = 256$ & $K = 128$ & $K = 256$ \\
+& \multicolumn{4}{c|}{$D = 1000$} & \multicolumn{4}{c}{$D = 10000$} \\
+$K$ & 128 & 256 & 512 & 1024 & 128 & 256 & 512 & 1024 \\
 \midrule
-Exact     & 0.767 & 0.792 & 0.729 & 0.769 \\
-LSH       & 0.742 & 0.807 & 0.709 & 0.761 \\
-Hypercube & 0.739 & 0.792 & 0.646 & 0.718 \\
-IVFFlat   & 0.767 & 0.792 & 0.729 & 0.770 \\
-IVFPQ     & 0.766 & 0.798 & 0.727 & 0.768 \\
+Exact     & 0.767 & 0.792 & 0.789 & 0.736 & 0.729 & 0.769 & 0.756 & 0.723 \\
+LSH       & 0.742 & 0.807 & 0.792 & 0.736 & 0.709 & 0.761 & 0.733 & 0.714 \\
+Hypercube & 0.739 & 0.792 & 0.789 & 0.676 & 0.646 & 0.718 & 0.682 & 0.672 \\
+IVFFlat   & 0.767 & 0.792 & 0.789 & 0.736 & 0.729 & 0.770 & 0.743 & 0.714 \\
+IVFPQ     & 0.766 & 0.798 & 0.744 & 0.725 & 0.727 & 0.768 & 0.736 & 0.707 \\
 \bottomrule
 \end{tabular}
 \end{table}
