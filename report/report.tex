@@ -118,8 +118,13 @@ neighbor (ANN) method relaxes this requirement and returns a point $x$ with
 \|q - x\| \le (1 + \epsilon)\,\|q - x^*\|
 \end{equation}
 for some approximation factor $\epsilon > 0$. The motivation is the curse of
-dimensionality: space partitioning structures such as k-d trees lose their advantage as the
-dimension grows, while a small relaxation of the answer allows sub-linear query times.
+dimensionality. In the plane the exact problem is solved with the Voronoi diagram in
+$O(n \log n)$ preprocessing and $O(\log n)$ query time, but in $d$ dimensions the diagram
+needs $O(n^{\lceil d/2 \rceil})$ space. A k-d tree uses $O(dn)$ space, but its query time is
+about $O(d \cdot n^{1 - 1/d})$, which for $d = K = 256$ is practically linear in $n$, and even
+the approximate search of a BBD tree costs $O((1/\epsilon)^d \log n)$, exponential in the
+dimension \cite{arya}. A small relaxation of the answer, combined with hashing or
+clustering instead of space partitioning, allows sub-linear query times.
 
 All ANN methods trade quality for speed and differ in how they decide which points are
 worth examining. Two families are studied here:
@@ -234,10 +239,16 @@ concatenated into
 \begin{equation}
 g(x) = \big(h_1(x), \dots, h_k(x)\big),
 \end{equation}
-and two points share a bucket only if they agree on all $k$ values. Since this lowers the
+and two points share a bucket only if they agree on all $k$ values. This is the
+\emph{amplification} of the hash function: if two points collide under one $h$ with
+probability $p$, they collide under $g$ with probability $p^k$, so the gap between the
+collision probability of close points ($p_1$) and of distant points ($p_2 < p_1$) grows from
+$p_1/p_2$ to $(p_1/p_2)^k$ and the buckets contain fewer distant points. Since this lowers the
 collision probability of the true neighbors as well, $L$ independent functions
 $g_1,\dots,g_L$ are used, one per hash table, and a point is a candidate if it collides with
-the query in at least one table.
+the query in at least one table, which happens with probability $1 - (1 - p_1^k)^L$ for a close
+point. Larger $k$ therefore makes the search faster and more selective, and larger $L$
+restores the recall at the cost of memory and query time.
 
 \textbf{Implementation details.} We build $L$ independent hash tables. For each table we
 draw $k$ Gaussian vectors $v$ and offsets $t$, and the key of a bucket is the whole tuple
@@ -268,7 +279,14 @@ p(x) = \big(f_1(h_1(x)), \dots, f_{d'}(h_{d'}(x))\big) \in \{0,1\}^{d'}
 of a $d'$-dimensional binary hypercube. Close points tend to agree on most bits, so the
 neighbors of the query lie on its own vertex or on vertices at small Hamming distance.
 Unlike LSH, a single table is used and the recall is increased by visiting neighboring
-vertices instead of building more tables. Following the lecture notes we set
+vertices instead of building more tables. The projection to few dimensions is justified by
+the Johnson--Lindenstrauss lemma: for $n$ points and $\epsilon > 0$ there is a randomized
+linear map to $d' = O(\log n / \epsilon^2)$ dimensions that preserves all pairwise distances
+up to a factor $1 \pm \epsilon$ with high probability \cite{jl}. Accordingly, for the
+$\ell_2$ metric a single hypercube solves the $\epsilon$-ANN problem with space and
+preprocessing $O^*(dn)$ and query time $O^*(d\,n^{\rho})$, $\rho = 1 - \Theta(\epsilon^2)$,
+with constant probability of success. A larger $d'$ gives a finer mapping, so the search can
+stop earlier, but increases the storage. Following the lecture notes we set
 $d' = \lfloor \log_2 n \rfloor - 2$, which gives on average about four points per vertex.
 
 \textbf{Implementation details.} The functions $f_i$ must return the same bit every time they
@@ -299,6 +317,11 @@ parameters and does not grow with $n$; the index needs a single table of $O(n)$ 
 \subsection{IVFFlat}
 \textbf{Coarse quantization.} IVFFlat partitions the database into $k_{clusters}$ clusters
 with k-means. Every center defines an inverted list that holds the points assigned to it.
+Since every point is assigned to its nearest center, the lists are the Voronoi cells of the
+centers, and assigning the query to a list is a point location among the $k_{clusters}$
+cells. The nearest neighbor of the query, however, may lie in a neighboring cell, especially
+when the query is close to the boundary of its own cell, which is why more than one list
+($nprobe > 1$) has to be searched for a high recall.
 At query time the query is compared with the $k_{clusters}$ centers and only the $nprobe$
 closest lists are searched exhaustively, so a query costs about
 $k_{clusters} + nprobe \cdot n / k_{clusters}$ distance computations instead of $n$.
@@ -832,24 +855,32 @@ a real speed-up (LSH, IVFFlat) and those that are much faster but lose about 0.1
 validation results of Section~\ref{sec:experiments} suggest.
 
 \begin{table}[htbp]
-\caption{mAP@10 per sequence type on the test set for $D = 25000$}
+\caption{mAP@10 per sequence type on the test set (I: illumination, V: viewpoint)}
 \label{tab:groups}
 \centering
-\begin{tabular}{lccc}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{l|cc|cc|cc|cc}
 \toprule
-Method & All & Illumination & Viewpoint \\
+& \multicolumn{2}{c|}{$D = 1000$} & \multicolumn{2}{c|}{$D = 5000$}
+& \multicolumn{2}{c|}{$D = 10000$} & \multicolumn{2}{c}{$D = 25000$} \\
+Method & I & V & I & V & I & V & I & V \\
 \midrule
-Exact     & 0.693 & 0.700 & 0.687 \\
-LSH       & 0.697 & 0.703 & 0.691 \\
-Hypercube & 0.567 & 0.500 & 0.628 \\
-IVFFlat   & 0.693 & 0.700 & 0.687 \\
-IVFPQ     & 0.569 & 0.479 & 0.652 \\
+Exact     & 0.729 & 0.753 & 0.711 & 0.712 & 0.709 & 0.707 & 0.700 & 0.687 \\
+LSH       & 0.708 & 0.751 & 0.686 & 0.700 & 0.686 & 0.675 & 0.703 & 0.691 \\
+Hypercube & 0.729 & 0.753 & 0.535 & 0.703 & 0.605 & 0.691 & 0.500 & 0.628 \\
+IVFFlat   & 0.729 & 0.753 & 0.711 & 0.712 & 0.686 & 0.707 & 0.700 & 0.687 \\
+IVFPQ     & 0.751 & 0.753 & 0.722 & 0.724 & 0.681 & 0.716 & 0.479 & 0.652 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 Table~\ref{tab:groups} separates the 11 illumination and the 12 viewpoint queries of the
-test set. Unlike the validation set, where every method was clearly better on the viewpoint
+test set for every $D$. At $D = 1000$ the hypercube and IVFFlat give exactly the results of the
+exact search, and for all methods the viewpoint queries are equal or slightly better. As $D$ grows, the illumination
+queries of the hypercube are the first to suffer: already at $D = 5000$ they drop to 0.535
+while its viewpoint queries stay at 0.703, close to the exact search, whereas IVFPQ keeps both
+groups close to the exact search up to $D = 10000$ and loses the illumination queries only at
+$D = 25000$, where it searches a single list. Unlike the validation set, where every method was clearly better on the viewpoint
 queries (0.815 against 0.683 for the exact search at $D = 25000$), on the test set the two
 groups are almost equal for the exact search, LSH and IVFFlat. With only 11 or 12 queries
 per group a single hard sequence changes the mean by several hundredths, so the difference
@@ -973,6 +1004,11 @@ scheme based on p-stable distributions,'' in \textit{Proc. SoCG}, 2004, pp. 253-
 search,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 33, no. 1, pp. 117--128, 2011.
 \bibitem{kmeanspp} D. Arthur and S. Vassilvitskii, ``k-means++: the advantages of careful seeding,''
 in \textit{Proc. SODA}, 2007, pp. 1027--1035.
+\bibitem{arya} S. Arya, D. M. Mount, N. S. Netanyahu, R. Silverman and A. Y. Wu, ``An optimal
+algorithm for approximate nearest neighbor searching in fixed dimensions,''
+\textit{J. ACM}, vol. 45, no. 6, pp. 891--923, 1998.
+\bibitem{jl} W. B. Johnson and J. Lindenstrauss, ``Extensions of Lipschitz mappings into a
+Hilbert space,'' \textit{Contemp. Math.}, vol. 26, pp. 189--206, 1984.
 \end{thebibliography}
 
 \end{document}
