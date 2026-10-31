@@ -423,6 +423,7 @@ finishes in a few seconds; without the cache the tuning of Section~\ref{sec:expe
 with more than 200 runs, would not have been feasible.
 
 \subsection{Parameter Tuning and Evaluation Protocol}
+\label{sec:tuning}
 The common parameters are $K = 256$ visual words, $S = 500$ descriptors per training image
 and seed $= 1$ for all runs. The parameters of the search methods are chosen on the 23
 validation queries, separately for every value of $D$, and the final measurements are made
@@ -471,6 +472,16 @@ differences of about $\pm 30\%$ between neighboring settings are within the meas
 noise, which is also why some time curves are not monotone. For this reason the chosen
 settings were run three more times and the tables report the median time of these runs. The
 mAP@10 values, on the other hand, are deterministic for the fixed seed.
+
+The results are presented with two kinds of plots and with tables. The \emph{parameter
+sensitivity plots} of every method (Figures~\ref{fig:lsh}--\ref{fig:ivfpq}) show mAP@10 on
+the validation set as one parameter changes while the others stay fixed, with one curve for
+every database size $D$; they show how fast the quality saturates and which value the rule
+of Section~\ref{sec:tuning} selects. The \emph{scalability plots} (Figures~\ref{fig:map_d}
+and~\ref{fig:time_d}) show mAP@10 and the median query time on the test set as functions of
+$D$, with one curve for every method, so that the quality--time trade-off of all methods can
+be compared at once. The tables give the exact values of the chosen settings, on the
+validation set for the tuning and on the test set for the final comparison.
 
 \subsection{Exact Search Results}
 Table~\ref{tab:exact} gives the results of the exact search, which are the reference for the
