@@ -6,6 +6,7 @@
 #include <chrono>
 #include <exception>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -55,10 +56,24 @@ static void checkPaths(Config& config, const DatasetSplit& split) {
     }
 }
 
+// the output file is written at the end, so a wrong -o path is reported before the long run
+static void checkOutputFile(const std::string& filename) {
+    bool existed = fs::exists(filename);
+    std::ofstream file(filename, std::ios::app); // app does not erase an existing file
+    if (!file.is_open()) {
+        throw std::invalid_argument("Error: cannot write output file " + filename + ", check -o");
+    }
+    file.close();
+    if (!existed) {
+        fs::remove(filename); // no empty file is left behind if the run fails later
+    }
+}
+
 int main(int argc, char** argv) {
     try {
         Config config = parseArguments(argc, argv);
         checkConfig(config);
+        checkOutputFile(config.output_file);
 
         // the method is created first, so a wrong method is reported before the long preprocessing
         std::unique_ptr<SearchIndex> index = createIndex(config);
