@@ -33,6 +33,12 @@ Matrix trainCoarseCentroids(const Matrix& database, int kclusters, unsigned seed
     std::mt19937 rng(seed);
     std::shuffle(order.begin(), order.end(), rng);
 
+    // more clusters than vectors cannot be built, so the value is reported instead of being reduced silently
+    if (kclusters > n) {
+        throw std::invalid_argument("Error: -kclusters (" + std::to_string(kclusters)
+            + ") cannot be larger than the database (" + std::to_string(n) + " images)");
+    }
+
     int size = trainingSampleSize(n);
     int k = kclusters > 0 ? kclusters : defaultClusters(n);
     if (k > size) {
