@@ -15,7 +15,7 @@ struct VectorSet {
 // results of one query
 struct QueryResult {
     std::string sequence_id;              // query sequence (e.g. v_bird)
-    std::vector<std::string> ranked_ids;  // up to 10 retrieved image ids, best first
+    std::vector<std::string> ranked_ids;  // up to k retrieved image ids, best first
     double recall5 = 0.0;                 // Recall@5
     double recall10 = 0.0;                // Recall@10
     double ap10 = 0.0;                    // AP@10
