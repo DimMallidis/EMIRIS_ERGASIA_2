@@ -4,6 +4,9 @@
 #include <vector>
 #include <opencv2/opencv.hpp> // needed for openCV data types like matrix
 #include "config.hpp"
+#include "correspondence.hpp"
+
+inline constexpr int SIFT_DIMENSION = 128;
 
 // struct that holds image id and final bovw vector for that image
 struct ImageVector {
@@ -28,10 +31,12 @@ std::vector<std::vector<float>> buildVocabulary(
     int seed
 );
 
-// extracts all SIFT descriptors from a single image and returns a standard vector of vectorsm, instead of openCV matrix
+// extracts all SIFT descriptors from a single image
+// if points is given, points[i] is the pixel location of descriptor i
 std::vector<std::vector<float>> extractSIFT(
-    const std::string& img_path, 
-    cv::Ptr<cv::SIFT>& sift
+    const std::string& img_path,
+    cv::Ptr<cv::SIFT>& sift,
+    std::vector<Point>* points = nullptr
 );
 
 // find k cluster centers and return them in a matrix k x dims

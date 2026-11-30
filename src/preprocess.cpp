@@ -143,7 +143,12 @@ std::vector<std::vector<float>> kmeans(const std::vector<std::vector<float>>& da
 }
 
 // extracts all SIFT descriptors from a single image and returns a standard vector of vectors, instead of openCV matrix
-std::vector<std::vector<float>> extractSIFT(const std::string& img_path, cv::Ptr<cv::SIFT>& sift) {
+std::vector<std::vector<float>> extractSIFT(const std::string& img_path, cv::Ptr<cv::SIFT>& sift,
+                                            std::vector<Point>* points) {
+    if (points != nullptr) {
+        points->clear();
+    }
+
     // read image in grayscale
     cv::Mat image = cv::imread(img_path, cv::IMREAD_GRAYSCALE);
 
@@ -167,15 +172,21 @@ std::vector<std::vector<float>> extractSIFT(const std::string& img_path, cv::Ptr
     // immediately convert openCV matrix into standard vector of vectors because of assignment restrictions
     std::vector<std::vector<float>> std_descriptors;
     std_descriptors.reserve(cv_descriptors.rows);
+    if (points != nullptr) {
+        points->reserve(keypoints.size());
+    }
 
-    // copy onto standard vector
+    // SIFT returns one descriptor row per keypoint, in the same order
     for (int r = 0; r < cv_descriptors.rows; ++r) {
-        std::vector<float> row(128);
+        std::vector<float> row(SIFT_DIMENSION);
         const float* row_ptr = cv_descriptors.ptr<float>(r);
-        for (int c = 0; c < 128; ++c) {
+        for (int c = 0; c < SIFT_DIMENSION; ++c) {
             row[c] = row_ptr[c];
         }
-        std_descriptors.push_back(row);
+        std_descriptors.push_back(std::move(row));
+        if (points != nullptr) {
+            points->push_back({keypoints[r].pt.x, keypoints[r].pt.y});
+        }
     }
 
     return std_descriptors;
