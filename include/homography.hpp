@@ -1,22 +1,9 @@
 #ifndef HOMOGRAPHY_HPP
 #define HOMOGRAPHY_HPP
 
+#include "correspondence.hpp"
 #include <Eigen/Dense> // used for matrices, vectors, SVD and etc
 #include <vector>
-
-// a point of an image in pixels, all computations use double
-struct Point {
-    double x;
-    double y;
-};
-
-// p_query is a point in the query image
-// p_candidate is the corresponding point in the candidate
-// the homography maps p_query to p_candidate, the same direction as the HPatches H_1_j
-struct Correspondence {
-    Point p_query;
-    Point p_candidate;
-};
 
 // thresholds
 const double EPS_COL = 1e-4;    // collinearity, meaning the threshold determining if the points are considered collinear
