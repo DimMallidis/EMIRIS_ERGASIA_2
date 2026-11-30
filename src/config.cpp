@@ -9,7 +9,7 @@
 #include <set>
 
 // stoi/stod throw their own exceptions with unclear messages ("stoi") when there is no number
-// at the start or it is out of range, so they are caught and reported with the flag name
+// at the start or it is out of range, so they are caught and reported with the flag name 
 static int integer(const std::string& flag, const std::string& value) {
     std::size_t end = 0;
     int parsed = 0;
@@ -145,7 +145,7 @@ void validateVerificationConfig(const Config& c) {
 }
 
 // the datasets can be anywhere, the paths are checked before the long preprocessing
-// a folder that only contains the extracted folder of the archive (e.g. mirflickr/mirflickr) is also accepted
+// we also allow nested folders
 void checkPaths(Config& config, const DatasetSplit& split) {
     namespace fs = std::filesystem;
 
