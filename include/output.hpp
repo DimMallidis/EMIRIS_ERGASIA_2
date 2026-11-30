@@ -17,3 +17,6 @@ void writeResultsFile(const std::string& filename, const std::string& method_nam
 // short report for the terminal, all queries and separately illumination and viewpoint
 // includes the number of queries with less than 10 results, needed for the experimental study
 void printSummary(std::ostream& out, const std::string& method_name, const std::vector<QueryResult>& results);
+
+// checks that the output path can be written before the long preprocessing
+void checkOutputFile(const std::string& filename);

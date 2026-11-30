@@ -64,3 +64,6 @@ DatasetSplit readSplitFile(const std::string& filename);
 
 // strict validation for the verify executable, before preprocessing
 void validateVerificationConfig(const Config& config);
+
+// checks the split and resolves dataset folders before preprocessing
+void checkPaths(Config& config, const DatasetSplit& split);

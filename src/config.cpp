@@ -1,6 +1,7 @@
 #include "config.hpp"
 #include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <fstream>
 #include <limits>
 #include <map>
@@ -140,6 +141,33 @@ void validateVerificationConfig(const Config& c) {
     }
     if ((c.method == "-ivfflat" || c.method == "-ivfpq") && (!c.kclusters_given || c.ivfflat_kclusters <= 0)) {
         throw std::invalid_argument("Error: IVF methods require an explicit positive -kclusters");
+    }
+}
+
+// the datasets can be anywhere, the paths are checked before the long preprocessing
+// a folder that only contains the extracted folder of the archive (e.g. mirflickr/mirflickr) is also accepted
+void checkPaths(Config& config, const DatasetSplit& split) {
+    namespace fs = std::filesystem;
+
+    if (split.train.empty() || (config.query_set == "validation" ? split.validation : split.test).empty()) {
+        throw std::invalid_argument("Error: the split file has no train or no " + config.query_set + " sequences");
+    }
+
+    const std::string& sequence = split.train[0];
+    if (!fs::exists(fs::path(config.hp_path) / sequence) && fs::exists(fs::path(config.hp_path) / "hpatches-sequences-release" / sequence)) {
+        config.hp_path = (fs::path(config.hp_path) / "hpatches-sequences-release").string();
+    }
+    if (!fs::exists(fs::path(config.hp_path) / sequence / "1.ppm")) {
+        throw std::invalid_argument("Error: " + (fs::path(config.hp_path) / sequence / "1.ppm").string() + " not found, check -hp and -split");
+    }
+
+    if (config.D > 0) {
+        if (!fs::exists(fs::path(config.mir_path) / "im1.jpg") && fs::exists(fs::path(config.mir_path) / "mirflickr" / "im1.jpg")) {
+            config.mir_path = (fs::path(config.mir_path) / "mirflickr").string();
+        }
+        if (!fs::exists(fs::path(config.mir_path) / "im1.jpg")) {
+            throw std::invalid_argument("Error: " + (fs::path(config.mir_path) / "im1.jpg").string() + " not found, check -mir");
+        }
     }
 }
 

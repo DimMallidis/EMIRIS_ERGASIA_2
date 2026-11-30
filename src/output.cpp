@@ -1,6 +1,22 @@
 #include "output.hpp"
+#include <filesystem>
 #include <fstream>
 #include <stdexcept>
+
+// the output file is written at the end, so a wrong -o path is reported before the long run
+void checkOutputFile(const std::string& filename) {
+    namespace fs = std::filesystem;
+
+    bool existed = fs::exists(filename);
+    std::ofstream file(filename, std::ios::app); // app does not erase an existing file
+    if (!file.is_open()) {
+        throw std::invalid_argument("Error: cannot write output file " + filename + ", check -o");
+    }
+    file.close();
+    if (!existed) {
+        fs::remove(filename); // no empty file is left behind if the run fails later
+    }
+}
 
 // one block per query, missing ranks (less than 10 results) are not printed
 void writeResults(std::ostream& out, const std::string& method_name,

@@ -5,12 +5,8 @@
 #include "output.hpp"
 #include <chrono>
 #include <exception>
-#include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <stdexcept>
-
-namespace fs = std::filesystem;
 
 // folder of the cached vocabulary and vectors, relative to the folder the program runs from
 static const std::string CACHE_DIR = "cache";
@@ -28,44 +24,6 @@ static void checkConfig(const Config& config) {
     }
     if (config.query_set != "validation" && config.query_set != "test") {
         throw std::invalid_argument("Error: -set must be validation or test");
-    }
-}
-
-// the datasets can be anywhere, the paths are checked before the long preprocessing
-// a folder that only contains the extracted folder of the archive (e.g. mirflickr/mirflickr) is also accepted
-static void checkPaths(Config& config, const DatasetSplit& split) {
-    if (split.train.empty() || (config.query_set == "validation" ? split.validation : split.test).empty()) {
-        throw std::invalid_argument("Error: the split file has no train or no " + config.query_set + " sequences");
-    }
-
-    const std::string& sequence = split.train[0];
-    if (!fs::exists(fs::path(config.hp_path) / sequence) && fs::exists(fs::path(config.hp_path) / "hpatches-sequences-release" / sequence)) {
-        config.hp_path = (fs::path(config.hp_path) / "hpatches-sequences-release").string();
-    }
-    if (!fs::exists(fs::path(config.hp_path) / sequence / "1.ppm")) {
-        throw std::invalid_argument("Error: " + (fs::path(config.hp_path) / sequence / "1.ppm").string() + " not found, check -hp and -split");
-    }
-
-    if (config.D > 0) {
-        if (!fs::exists(fs::path(config.mir_path) / "im1.jpg") && fs::exists(fs::path(config.mir_path) / "mirflickr" / "im1.jpg")) {
-            config.mir_path = (fs::path(config.mir_path) / "mirflickr").string();
-        }
-        if (!fs::exists(fs::path(config.mir_path) / "im1.jpg")) {
-            throw std::invalid_argument("Error: " + (fs::path(config.mir_path) / "im1.jpg").string() + " not found, check -mir");
-        }
-    }
-}
-
-// the output file is written at the end, so a wrong -o path is reported before the long run
-static void checkOutputFile(const std::string& filename) {
-    bool existed = fs::exists(filename);
-    std::ofstream file(filename, std::ios::app); // app does not erase an existing file
-    if (!file.is_open()) {
-        throw std::invalid_argument("Error: cannot write output file " + filename + ", check -o");
-    }
-    file.close();
-    if (!existed) {
-        fs::remove(filename); // no empty file is left behind if the run fails later
     }
 }
 
