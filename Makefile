@@ -3,10 +3,11 @@
 # opencv and eigen headers are passed as system headers so their own warnings are not shown
 # -MMD -MP generate .d files so objects are rebuilt when a header changes
 CXX = g++
-CXXFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -O2 -MMD -MP -Iinclude $(shell pkg-config --cflags-only-I opencv4 eigen3 | sed 's/-I/-isystem /g')
+EIGEN_CFLAGS ?= $(shell pkg-config --cflags-only-I eigen3)
+CXXFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -O2 -fopenmp -MMD -MP -Iinclude $(shell pkg-config --cflags-only-I opencv4 | sed 's/-I/-isystem /g') $(subst -I,-isystem ,$(EIGEN_CFLAGS))
 
 # pkg-config handles openCV linking, eigen is header only so it needs no linking
-LDFLAGS = `pkg-config --libs opencv4`
+LDFLAGS = `pkg-config --libs opencv4` -fopenmp
 
 # set directories
 SRC_DIR = src
