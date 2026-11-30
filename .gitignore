@@ -5,6 +5,7 @@ hpatches-sequences-release/
 mirflickr/
 split.txt
 search
+verify
 
 # compressed dataset archives
 *.zip
