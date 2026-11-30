@@ -175,7 +175,7 @@ bool isValidHomography(const Eigen::Matrix3d& H) {
     return sigma(0) > 0.0 && sigma(2) / sigma(0) > EPS_RANK;
 }
 
-// normalized DLT, project pdf section II and slides 10-12, 17, 26 of 2.SIFT-RANSAC and 4-5 of Φ2
+// estimate H from 4 or more correspondences with normalized DLT and SVD
 bool estimateHomography(const std::vector<Correspondence>& correspondences, Eigen::Matrix3d& H) {
 
     // we need at least 4 pairs, to get 8 equations for the 8 unknowns of H(H has 9 entries, but is defined up to scale)
