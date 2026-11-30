@@ -7,7 +7,7 @@
 constexpr int RELEVANT_PER_QUERY = 5;
 
 // an image is relevant to a query if its id is "<sequence_id>/2" through "<sequence_id>/6"
-// mirflickr ids (e.g. im123.jpg) are never relevant
+// mirflickr ids (like im123.jpg) are never relevant
 bool isRelevant(const std::string& image_id, const std::string& sequence_id);
 
 // Recall@n = |Top_n(Q) ∩ R(Q)| / 5, missing positions (less than n results) count as not relevant
