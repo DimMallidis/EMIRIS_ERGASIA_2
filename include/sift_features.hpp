@@ -3,7 +3,7 @@
 #include "distance.hpp"
 #include "preprocess.hpp"
 
-// the index in points is the row index of the corresponding descriptor
+// the SIFT features of an image, points[i] is the position of the keypoint with descriptors[i]
 struct SiftFeatures {
     std::vector<Point> points;
     Matrix descriptors;
