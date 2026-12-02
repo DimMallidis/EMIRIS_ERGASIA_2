@@ -11,6 +11,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <utility>
 
 namespace fs = std::filesystem;
 
@@ -25,9 +26,11 @@ static fs::path candidateImagePath(const Config& config, const std::string& imag
     return fs::path(config.mir_path) / image_id;
 }
 
-// counts[i] belongs to ranked_ids[i], in the order given by the index
+// counts[i] and matches[i] belong to ranked_ids[i], in the order given by the index
+// matches keeps the accepted pixel pairs of every candidate, since RANSAC needs them and counts only has their number
 struct MatchingResult {
     std::vector<size_t> counts;
+    std::vector<std::vector<Correspondence>> matches;
     double time_ms = 0.0;
 };
 
@@ -40,6 +43,7 @@ static MatchingResult matchCandidates(const Config& config, const QueryResult& r
 
     MatchingResult matching;
     matching.counts.reserve(result.ranked_ids.size());
+    matching.matches.reserve(result.ranked_ids.size());
     for (const std::string& id : result.ranked_ids) {
         fs::path image_path = candidateImagePath(config, id);
         SiftFeatures candidate = loadOrBuildSiftFeatures(image_path.string(), CACHE_DIR, sift);
@@ -51,7 +55,9 @@ static MatchingResult matchCandidates(const Config& config, const QueryResult& r
         matching.time_ms += std::chrono::duration<double, std::milli>(end - start).count();
 
         // matches contains ordered pairs of pixel locations, ready for the homography stage
+        // we store them as they are, the count is taken before the move since the vector is empty after it
         matching.counts.push_back(matches.size());
+        matching.matches.push_back(std::move(matches));
     }
     return matching;
 }
