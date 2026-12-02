@@ -1,5 +1,7 @@
 #include "verification.hpp"
+#include "rerank.hpp"
 #include "sift_matching.hpp"
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <utility>
@@ -65,7 +67,17 @@ static std::vector<RansacResult> ransacCandidates(const Config& config, const Ma
     return results;
 }
 
+// the ids of the first 10 candidates in the given order, or all of them if there are fewer
+static std::vector<std::string> topIds(const std::vector<std::string>& ranked_ids, const std::vector<size_t>& order) {
+    std::vector<std::string> ids;
+    for (size_t i = 0; i < std::min<size_t>(10, order.size()); ++i) {
+        ids.push_back(ranked_ids[order[i]]);
+    }
+    return ids;
+}
+
 // matches the SIFT features of the query with each of its retrieved candidates and runs RANSAC on every one of them
+// then reranks the candidates and computes the metrics of the new rankings
 VerifiedQuery verifyQuery(const Config& config, const QueryResult& result, const std::string& cache_dir,
                           cv::Ptr<cv::SIFT>& sift, std::mt19937& rng) {
     MatchingResult matching = matchCandidates(config, result, cache_dir, sift);
@@ -74,5 +86,15 @@ VerifiedQuery verifyQuery(const Config& config, const QueryResult& result, const
     verified.match_counts = std::move(matching.counts);
     verified.matching_ms = matching.time_ms;
     verified.ransac = ransacCandidates(config, matching, rng);
+
+    // the reranking only changes the order of the candidates, it cannot add relevant images that the index did not return
+    std::vector<size_t> order = rerankByInliers(verified.ransac);
+    order.resize(std::min<size_t>(10, order.size()));
+    verified.after_order = order;
+    verified.after_ids = topIds(result.ranked_ids, order);
+    verified.after = rankingMetrics(verified.after_ids, result.sequence_id);
+
+    // the ranking by SIFT matches is only kept for the comparison of the experimental study
+    verified.by_matches = rankingMetrics(topIds(result.ranked_ids, rerankByMatches(verified.match_counts)), result.sequence_id);
     return verified;
 }

@@ -3,6 +3,15 @@
 #include <chrono>
 #include <stdexcept>
 
+// all three metrics of one list, the relevant images of a query are the ones of its own sequence
+RankingMetrics rankingMetrics(const std::vector<std::string>& ranked_ids, const std::string& sequence_id) {
+    RankingMetrics metrics;
+    metrics.recall5 = recallAtN(ranked_ids, sequence_id, 5);
+    metrics.recall10 = recallAtN(ranked_ids, sequence_id, 10);
+    metrics.ap10 = averagePrecisionAt10(ranked_ids, sequence_id);
+    return metrics;
+}
+
 // for each query, time only the search and then turn the result indices into image ids
 std::vector<QueryResult> runQueries(const SearchIndex& index, const VectorSet& database,
                                     const VectorSet& queries, int k) {
@@ -26,9 +35,10 @@ std::vector<QueryResult> runQueries(const SearchIndex& index, const VectorSet& d
             result.ranked_ids.push_back(database.ids[n.index]);
         }
 
-        result.recall5 = recallAtN(result.ranked_ids, result.sequence_id, 5);
-        result.recall10 = recallAtN(result.ranked_ids, result.sequence_id, 10);
-        result.ap10 = averagePrecisionAt10(result.ranked_ids, result.sequence_id);
+        RankingMetrics metrics = rankingMetrics(result.ranked_ids, result.sequence_id);
+        result.recall5 = metrics.recall5;
+        result.recall10 = metrics.recall10;
+        result.ap10 = metrics.ap10;
         results.push_back(result);
     }
     return results;
