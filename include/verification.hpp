@@ -14,7 +14,7 @@
 struct VerifiedQuery {
     std::vector<size_t> match_counts; // accepted SIFT matches of each candidate
     std::vector<RansacResult> ransac; // RANSAC result of each candidate, valid = false when it failed
-    double matching_ms = 0.0;         // time spent in the descriptor matching
+    double verification_ms = 0.0;     // time of the descriptor matching, RANSAC and reranking, without loading the features
 
     // the first 10 candidates after the reranking by RANSAC inliers, after_order[i] is the position of after_ids[i] in the original list
     std::vector<size_t> after_order;

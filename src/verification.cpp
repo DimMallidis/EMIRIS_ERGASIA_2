@@ -84,11 +84,16 @@ VerifiedQuery verifyQuery(const Config& config, const QueryResult& result, const
 
     VerifiedQuery verified;
     verified.match_counts = std::move(matching.counts);
-    verified.matching_ms = matching.time_ms;
+
+    // the matching was already timed per candidate, RANSAC and the reranking are timed here
+    auto start = std::chrono::steady_clock::now();
     verified.ransac = ransacCandidates(config, matching, rng);
 
     // the reranking only changes the order of the candidates, it cannot add relevant images that the index did not return
     std::vector<size_t> order = rerankByInliers(verified.ransac);
+    auto end = std::chrono::steady_clock::now();
+    verified.verification_ms = matching.time_ms + std::chrono::duration<double, std::milli>(end - start).count();
+
     order.resize(std::min<size_t>(10, order.size()));
     verified.after_order = order;
     verified.after_ids = topIds(result.ranked_ids, order);

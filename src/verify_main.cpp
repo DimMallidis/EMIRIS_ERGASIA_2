@@ -26,10 +26,10 @@ static void writeMatchingResults(const Config& config, const std::string& method
     out << method_name << '\n';
 
     int short_queries = 0;
-    double total_matching_ms = 0.0;
+    double total_verification_ms = 0.0;
     for (size_t q = 0; q < results.size(); ++q) {
         const QueryResult& result = results[q];
-        total_matching_ms += verified[q].matching_ms;
+        total_verification_ms += verified[q].verification_ms;
 
         out << "Query: " << result.sequence_id << '\n';
         out << "Candidates: " << result.ranked_ids.size() << '\n';
@@ -65,7 +65,7 @@ static void writeMatchingResults(const Config& config, const std::string& method
     out << "MeanBeforeRecall@10: " << summary.mean_recall10 << '\n';
     out << "MeanBeforeMAP@10: " << summary.map10 << '\n';
     out << "AverageCandidateTimeMs: " << summary.avg_time_ms << '\n';
-    out << "AverageMatchingTimeMs: " << (results.empty() ? 0.0 : total_matching_ms / results.size()) << '\n';
+    out << "AverageVerificationTimeMs: " << (results.empty() ? 0.0 : total_verification_ms / results.size()) << '\n';
     out << "QueriesWithFewerThanC: " << short_queries << '\n';
     out.close();
     if (!out) {
