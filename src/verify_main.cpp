@@ -3,6 +3,7 @@
 #include "evaluation.hpp"
 #include "index.hpp"
 #include "output.hpp"
+#include "ransac.hpp"
 #include "sift_matching.hpp"
 #include <algorithm>
 #include <chrono>
@@ -10,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <random>
 #include <stdexcept>
 #include <utility>
 
@@ -62,10 +64,29 @@ static MatchingResult matchCandidates(const Config& config, const QueryResult& r
     return matching;
 }
 
+// run RANSAC on the matches of each candidate, results[i] belongs to ranked_ids[i] like in matching
+// a candidate with fewer than 4 matches or without a good homography gets a result with valid = false
+// the same rng is passed to all candidates, so the whole run is reproducible with the seed
+static std::vector<RansacResult> ransacCandidates(const Config& config, const MatchingResult& matching,
+                                                  std::mt19937& rng) {
+
+    // the RANSAC parameters come directly from the user inputs
+    RansacParams params{config.tau, config.ransac_trials, config.confidence, config.adaptive};
+
+    std::vector<RansacResult> results;
+    results.reserve(matching.matches.size());
+    for (const std::vector<Correspondence>& matches : matching.matches) {
+        results.push_back(estimateRansac(matches, params, rng));
+    }
+    return results;
+}
+
 // write the initial ranking and the number of accepted SIFT matches for every candidate
+// ransac[q][i] is the RANSAC result of the i-th candidate of query q
 static void writeMatchingResults(const Config& config, const std::string& method_name,
                                  const std::vector<QueryResult>& results,
-                                 const std::vector<MatchingResult>& matching) {
+                                 const std::vector<MatchingResult>& matching,
+                                 const std::vector<std::vector<RansacResult>>& ransac) {
     std::ofstream out(config.output_file);
     if (!out) {
         throw std::runtime_error("Error: Could not open output file " + config.output_file);
@@ -93,6 +114,16 @@ static void writeMatchingResults(const Config& config, const std::string& method
         for (size_t i = 0; i < result.ranked_ids.size(); ++i) {
             out << "Candidate-" << (i + 1) << ": " << result.ranked_ids[i] << '\n';
             out << "Candidate-Matches-" << (i + 1) << ": " << matching[q].counts[i] << '\n';
+
+            // a failed RANSAC has no inliers, and no median error so we write NA, never 0
+            const RansacResult& r = ransac[q][i];
+            out << "Candidate-Inliers-" << (i + 1) << ": " << r.inliers.size() << '\n';
+            if (r.valid) {
+                out << "Candidate-MedianError-" << (i + 1) << ": " << r.median_error << '\n';
+            }
+            else {
+                out << "Candidate-MedianError-" << (i + 1) << ": NA\n";
+            }
         }
         out << '\n';
     }
@@ -135,7 +166,15 @@ int main(int argc, char** argv) {
         for (const QueryResult& result : results) {
             matching.push_back(matchCandidates(config, result, sift));
         }
-        writeMatchingResults(config, index->name(), results, matching);
+
+        // RANSAC runs only on the candidates of each query, with one rng created from the seed
+        std::mt19937 rng(config.seed);
+        std::vector<std::vector<RansacResult>> ransac;
+        ransac.reserve(results.size());
+        for (const MatchingResult& m : matching) {
+            ransac.push_back(ransacCandidates(config, m, rng));
+        }
+        writeMatchingResults(config, index->name(), results, matching, ransac);
     }
     catch (const std::exception& e) {
         std::cerr << e.what() << '\n';
