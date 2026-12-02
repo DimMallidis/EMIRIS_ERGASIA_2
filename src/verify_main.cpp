@@ -40,6 +40,7 @@ int main(int argc, char** argv) {
             verified.push_back(verifyQuery(config, result, CACHE_DIR, sift, rng));
         }
         writeVerifyResultsFile(config.output_file, index->name(), config.candidates, results, verified);
+        printVerifySummary(std::cout, index->name(), config.candidates, results, verified);
     }
     catch (const std::exception& e) {
         std::cerr << e.what() << '\n';

@@ -27,3 +27,8 @@ void printSummary(std::ostream& out, const std::string& method_name, const std::
 
 // checks that the output path can be written before the long preprocessing
 void checkOutputFile(const std::string& filename);
+
+// short report of the verify program for the terminal, all queries and separately illumination and viewpoint
+// shows the metrics before and after the reranking and the homography rates, to compare the groups without opening the file
+void printVerifySummary(std::ostream& out, const std::string& method_name, int candidates,
+                        const std::vector<QueryResult>& results, const std::vector<VerifiedQuery>& verified);

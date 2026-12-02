@@ -144,3 +144,21 @@ void writeVerifyResultsFile(const std::string& filename, const std::string& meth
         throw std::runtime_error("Error: Could not write output file " + filename);
     }
 }
+
+// one line per group of queries
+void printVerifySummary(std::ostream& out, const std::string& method_name, int candidates,
+                        const std::vector<QueryResult>& results, const std::vector<VerifiedQuery>& verified) {
+    const std::string groups[3][2] = {{"", "all"}, {"i_", "illumination"}, {"v_", "viewpoint"}};
+
+    out << method_name << "\n";
+    for (const auto& group : groups) {
+        VerifySummary s = summarizeVerified(results, verified, candidates, group[0]);
+        out << "  " << group[1] << " (" << s.queries << " queries)"
+            << ": mAP@10 before " << s.before.ap10 << ", after " << s.after.ap10
+            << ", Recall@10 before " << s.before.recall10 << ", after " << s.after.recall10
+            << ", valid " << s.geometry.validRate()
+            << ", accurate 5px " << s.geometry.accurateRate(5.0)
+            << ", verification " << s.verification_ms << " ms"
+            << ", <C results " << s.short_queries << "\n";
+    }
+}
