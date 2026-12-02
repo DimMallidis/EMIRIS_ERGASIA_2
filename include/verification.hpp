@@ -1,0 +1,25 @@
+#ifndef VERIFICATION_HPP
+#define VERIFICATION_HPP
+
+#include "config.hpp"
+#include "evaluation.hpp"
+#include "ransac.hpp"
+#include "sift_features.hpp"
+#include <random>
+#include <string>
+#include <vector>
+
+// everything the geometric verification produces for one query
+// match_counts[i] and ransac[i] belong to the i-th candidate of the query, in the order given by the index
+struct VerifiedQuery {
+    std::vector<size_t> match_counts; // accepted SIFT matches of each candidate
+    std::vector<RansacResult> ransac; // RANSAC result of each candidate, valid = false when it failed
+    double matching_ms = 0.0;         // time spent in the descriptor matching
+};
+
+// matches the SIFT features of the query with each of its retrieved candidates and runs RANSAC on every one of them
+// cache_dir is where the SIFT features are cached, the rng is shared by all queries so the run is reproducible with the seed
+VerifiedQuery verifyQuery(const Config& config, const QueryResult& result, const std::string& cache_dir,
+                          cv::Ptr<cv::SIFT>& sift, std::mt19937& rng);
+
+#endif

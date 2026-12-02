@@ -1,0 +1,78 @@
+#include "verification.hpp"
+#include "sift_matching.hpp"
+#include <chrono>
+#include <filesystem>
+#include <utility>
+
+namespace fs = std::filesystem;
+
+// HPatches candidates have ids such as v_bird/2, MIRFlickr candidates already have a file name
+static fs::path candidateImagePath(const Config& config, const std::string& image_id) {
+    if (image_id.find('/') != std::string::npos) {
+        return fs::path(config.hp_path) / (image_id + ".ppm");
+    }
+    return fs::path(config.mir_path) / image_id;
+}
+
+// the accepted pixel pairs of every candidate, since RANSAC needs them and the counts only have their number
+struct MatchingResult {
+    std::vector<size_t> counts;
+    std::vector<std::vector<Correspondence>> matches;
+    double time_ms = 0.0;
+};
+
+// load the query features once and compare them with each of the retrieved images
+static MatchingResult matchCandidates(const Config& config, const QueryResult& result, const std::string& cache_dir,
+                                      cv::Ptr<cv::SIFT>& sift) {
+    // the query id is the sequence name, and the query is always its first image
+    fs::path query_path = fs::path(config.hp_path) / result.sequence_id / "1.ppm";
+    SiftFeatures query = loadOrBuildSiftFeatures(query_path.string(), cache_dir, sift);
+
+    MatchingResult matching;
+    matching.counts.reserve(result.ranked_ids.size());
+    matching.matches.reserve(result.ranked_ids.size());
+    for (const std::string& id : result.ranked_ids) {
+        fs::path image_path = candidateImagePath(config, id);
+        SiftFeatures candidate = loadOrBuildSiftFeatures(image_path.string(), cache_dir, sift);
+
+        // extraction and cache reads are outside the timer, only descriptor matching is timed here
+        auto start = std::chrono::steady_clock::now();
+        std::vector<Correspondence> matches = matchSift(query, candidate, config.rho);
+        auto end = std::chrono::steady_clock::now();
+        matching.time_ms += std::chrono::duration<double, std::milli>(end - start).count();
+
+        // matches contains ordered pairs of pixel locations, ready for the homography stage
+        // we store them as they are, the count is taken before the move since the vector is empty after it
+        matching.counts.push_back(matches.size());
+        matching.matches.push_back(std::move(matches));
+    }
+    return matching;
+}
+
+// run RANSAC on the matches of each candidate, results[i] belongs to ranked_ids[i] like in matching
+// a candidate with fewer than 4 matches or without a good homography gets a result with valid = false
+static std::vector<RansacResult> ransacCandidates(const Config& config, const MatchingResult& matching,
+                                                  std::mt19937& rng) {
+
+    // the RANSAC parameters come directly from the user inputs
+    RansacParams params{config.tau, config.ransac_trials, config.confidence, config.adaptive};
+
+    std::vector<RansacResult> results;
+    results.reserve(matching.matches.size());
+    for (const std::vector<Correspondence>& matches : matching.matches) {
+        results.push_back(estimateRansac(matches, params, rng));
+    }
+    return results;
+}
+
+// matches the SIFT features of the query with each of its retrieved candidates and runs RANSAC on every one of them
+VerifiedQuery verifyQuery(const Config& config, const QueryResult& result, const std::string& cache_dir,
+                          cv::Ptr<cv::SIFT>& sift, std::mt19937& rng) {
+    MatchingResult matching = matchCandidates(config, result, cache_dir, sift);
+
+    VerifiedQuery verified;
+    verified.match_counts = std::move(matching.counts);
+    verified.matching_ms = matching.time_ms;
+    verified.ransac = ransacCandidates(config, matching, rng);
+    return verified;
+}
