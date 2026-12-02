@@ -1,4 +1,5 @@
 #include "verification.hpp"
+#include "metrics.hpp"
 #include "rerank.hpp"
 #include "sift_matching.hpp"
 #include <algorithm>
@@ -106,4 +107,45 @@ VerifiedQuery verifyQuery(const Config& config, const QueryResult& result, const
     // it needs the original candidate list, since RANSAC was run on all of its candidates and not only on the first 10
     verified.pairs = evaluateQuery(config.hp_path, result.sequence_id, result.ranked_ids, verified.ransac);
     return verified;
+}
+
+// keep the queries with the wanted prefix and average their metrics and times
+VerifySummary summarizeVerified(const std::vector<QueryResult>& results, const std::vector<VerifiedQuery>& verified,
+                                int candidates, const std::string& prefix) {
+    std::vector<double> before5, before10, before_ap, after5, after10, after_ap, matches5, matches10, matches_ap;
+    std::vector<double> candidate_times, verification_times;
+    VerifySummary summary;
+
+    for (size_t q = 0; q < results.size(); ++q) {
+        if (results[q].sequence_id.compare(0, prefix.size(), prefix) != 0) {
+            continue;
+        }
+        before5.push_back(results[q].recall5);
+        before10.push_back(results[q].recall10);
+        before_ap.push_back(results[q].ap10);
+        after5.push_back(verified[q].after.recall5);
+        after10.push_back(verified[q].after.recall10);
+        after_ap.push_back(verified[q].after.ap10);
+        matches5.push_back(verified[q].by_matches.recall5);
+        matches10.push_back(verified[q].by_matches.recall10);
+        matches_ap.push_back(verified[q].by_matches.ap10);
+        candidate_times.push_back(results[q].time_ms);
+        verification_times.push_back(verified[q].verification_ms);
+
+        // a method can return fewer than C candidates, the study has to report how many queries did
+        if (results[q].ranked_ids.size() < static_cast<size_t>(candidates)) {
+            ++summary.short_queries;
+        }
+        for (const PairEvaluation& pair : verified[q].pairs) {
+            summary.geometry.add(pair);
+        }
+    }
+
+    summary.queries = static_cast<int>(before_ap.size());
+    summary.before = {mean(before5), mean(before10), mean(before_ap)};
+    summary.after = {mean(after5), mean(after10), mean(after_ap)};
+    summary.by_matches = {mean(matches5), mean(matches10), mean(matches_ap)};
+    summary.candidate_ms = mean(candidate_times);
+    summary.verification_ms = mean(verification_times);
+    return summary;
 }

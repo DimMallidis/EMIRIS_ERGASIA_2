@@ -32,4 +32,21 @@ struct VerifiedQuery {
 VerifiedQuery verifyQuery(const Config& config, const QueryResult& result, const std::string& cache_dir,
                           cv::Ptr<cv::SIFT>& sift, std::mt19937& rng);
 
+// the averages of many queries, used for the mean lines of the output file
+struct VerifySummary {
+    int queries = 0;                // number of queries
+    int short_queries = 0;          // queries with fewer than C candidates
+    RankingMetrics before;          // mean metrics of the ranking of the index, ap10 is the mAP@10
+    RankingMetrics after;           // mean metrics after the reranking by RANSAC inliers
+    RankingMetrics by_matches;      // mean metrics of the ranking by SIFT matches
+    double candidate_ms = 0.0;      // average time of the retrieval of the candidates
+    double verification_ms = 0.0;   // average time of the matching, RANSAC and reranking
+    GeometricSummary geometry;      // the relevant pairs of all these queries together
+};
+
+// averages over the queries whose id starts with prefix ("" all, "i_" illumination, "v_" viewpoint)
+// results[q] and verified[q] belong to the same query
+VerifySummary summarizeVerified(const std::vector<QueryResult>& results, const std::vector<VerifiedQuery>& verified,
+                                int candidates, const std::string& prefix = "");
+
 #endif

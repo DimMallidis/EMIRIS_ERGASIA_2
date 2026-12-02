@@ -1,6 +1,8 @@
 #include "output.hpp"
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <stdexcept>
 
 // the output file is written at the end, so a wrong -o path is reported before the long run
@@ -63,5 +65,82 @@ void printSummary(std::ostream& out, const std::string& method_name, const std::
             << ", mAP@10 " << s.map10
             << ", time " << s.avg_time_ms << " ms"
             << ", <10 results " << s.short_queries << "\n";
+    }
+}
+
+// writes a double, or NA when there is no value, an unavailable error is never written as 0
+static void writeOptional(std::ostream& out, const std::optional<double>& value) {
+    if (value) {
+        out << *value;
+    }
+    else {
+        out << "NA";
+    }
+}
+
+// one block per query, then the mean lines, the lines of the ranking by SIFT matches are extra, for the comparison of the study
+void writeVerifyResultsFile(const std::string& filename, const std::string& method_name, int candidates,
+                            const std::vector<QueryResult>& results, const std::vector<VerifiedQuery>& verified) {
+    std::ofstream out(filename);
+    if (!out) {
+        throw std::runtime_error("Error: Could not open output file " + filename);
+    }
+    out << method_name << '\n';
+
+    for (size_t q = 0; q < results.size(); ++q) {
+        const QueryResult& result = results[q];
+        const VerifiedQuery& v = verified[q];
+
+        out << "Query: " << result.sequence_id << '\n';
+        out << "Candidates: " << result.ranked_ids.size() << '\n';
+        for (size_t i = 0; i < std::min<size_t>(10, result.ranked_ids.size()); ++i) {
+            out << "Before-Rank-" << (i + 1) << ": " << result.ranked_ids[i] << '\n';
+        }
+
+        // after_order[i] is the position of the i-th image in the original candidate list, where its RANSAC result is
+        for (size_t i = 0; i < v.after_ids.size(); ++i) {
+            const RansacResult& r = v.ransac[v.after_order[i]];
+            out << "After-Rank-" << (i + 1) << ": " << v.after_ids[i] << '\n';
+            out << "After-Inliers-" << (i + 1) << ": " << r.inliers.size() << '\n';
+            out << "After-MedianError-" << (i + 1) << ": ";
+            writeOptional(out, r.valid ? std::optional<double>(r.median_error) : std::nullopt);
+            out << '\n';
+        }
+
+        out << "Before-Recall@5: " << result.recall5 << '\n';
+        out << "Before-Recall@10: " << result.recall10 << '\n';
+        out << "Before-AP@10: " << result.ap10 << '\n';
+        out << "After-Recall@5: " << v.after.recall5 << '\n';
+        out << "After-Recall@10: " << v.after.recall10 << '\n';
+        out << "After-AP@10: " << v.after.ap10 << '\n';
+        out << "Matches-Recall@5: " << v.by_matches.recall5 << '\n';
+        out << "Matches-Recall@10: " << v.by_matches.recall10 << '\n';
+        out << "Matches-AP@10: " << v.by_matches.ap10 << '\n';
+        out << '\n';
+    }
+
+    VerifySummary s = summarizeVerified(results, verified, candidates);
+    out << "MeanBeforeRecall@5: " << s.before.recall5 << '\n';
+    out << "MeanBeforeRecall@10: " << s.before.recall10 << '\n';
+    out << "MeanBeforeMAP@10: " << s.before.ap10 << '\n';
+    out << "MeanAfterRecall@5: " << s.after.recall5 << '\n';
+    out << "MeanAfterRecall@10: " << s.after.recall10 << '\n';
+    out << "MeanAfterMAP@10: " << s.after.ap10 << '\n';
+    out << "MeanMatchesRecall@5: " << s.by_matches.recall5 << '\n';
+    out << "MeanMatchesRecall@10: " << s.by_matches.recall10 << '\n';
+    out << "MeanMatchesMAP@10: " << s.by_matches.ap10 << '\n';
+    out << "AverageCandidateTimeMs: " << s.candidate_ms << '\n';
+    out << "AverageVerificationTimeMs: " << s.verification_ms << '\n';
+    out << "AverageTotalTimeMs: " << s.candidate_ms + s.verification_ms << '\n';
+    out << "ValidHomographyRate: " << s.geometry.validRate() << '\n';
+    out << "AccurateHomographyRate5px: " << s.geometry.accurateRate(5.0) << '\n';
+    out << "MeanCornerErrorPx: ";
+    writeOptional(out, s.geometry.meanError());
+    out << '\n';
+    out << "QueriesWithFewerThanC: " << s.short_queries << '\n';
+
+    out.close();
+    if (!out) {
+        throw std::runtime_error("Error: Could not write output file " + filename);
     }
 }
