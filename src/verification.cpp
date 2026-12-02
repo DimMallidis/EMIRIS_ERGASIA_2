@@ -101,5 +101,9 @@ VerifiedQuery verifyQuery(const Config& config, const QueryResult& result, const
 
     // the ranking by SIFT matches is only kept for the comparison of the experimental study
     verified.by_matches = rankingMetrics(topIds(result.ranked_ids, rerankByMatches(verified.match_counts)), result.sequence_id);
+
+    // the homography accuracy is evaluated after the timer, it reads the ground truth from the disk
+    // it needs the original candidate list, since RANSAC was run on all of its candidates and not only on the first 10
+    verified.pairs = evaluateQuery(config.hp_path, result.sequence_id, result.ranked_ids, verified.ransac);
     return verified;
 }

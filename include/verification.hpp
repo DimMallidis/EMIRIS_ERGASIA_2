@@ -3,6 +3,7 @@
 
 #include "config.hpp"
 #include "evaluation.hpp"
+#include "geometric_evaluation.hpp"
 #include "ransac.hpp"
 #include "sift_features.hpp"
 #include <random>
@@ -21,6 +22,9 @@ struct VerifiedQuery {
     std::vector<std::string> after_ids;
     RankingMetrics after;             // metrics of after_ids
     RankingMetrics by_matches;        // metrics of the first 10 candidates ranked only by their number of SIFT matches
+
+    // the 5 relevant pairs of the query, I1 with I2 to I6, a pair that was not verified is not valid
+    std::vector<PairEvaluation> pairs;
 };
 
 // matches the SIFT features of the query with each of its retrieved candidates and runs RANSAC on every one of them
