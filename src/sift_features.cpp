@@ -37,19 +37,17 @@ static bool readFeatures(const fs::path& path, SiftFeatures& features) {
 
     // read the keypoints into a separate struct, features is only changed if everything was read
     SiftFeatures loaded;
-    loaded.points.reserve(count);
-    loaded.descriptors.reserve(count);
+    loaded.points.resize(count);
+    loaded.descriptors.resize(count * SIFT_DIMENSION);
     for (uint64_t i = 0; i < count; ++i) {
-        Point point{};
-        std::vector<float> descriptor(SIFT_DIMENSION);
+        Point& point = loaded.points[i];
+        float* descriptor = loaded.descriptors.data() + i * SIFT_DIMENSION;
         in.read(reinterpret_cast<char*>(&point.x), sizeof(point.x));
         in.read(reinterpret_cast<char*>(&point.y), sizeof(point.y));
-        in.read(reinterpret_cast<char*>(descriptor.data()), SIFT_DIMENSION * sizeof(float));
+        in.read(reinterpret_cast<char*>(descriptor), SIFT_DIMENSION * sizeof(float));
         if (!in) {
             return false;
         }
-        loaded.points.push_back(point);
-        loaded.descriptors.push_back(std::move(descriptor));
     }
     features = std::move(loaded);
     return true;
@@ -73,13 +71,13 @@ static void writeFeatures(const fs::path& path, const SiftFeatures& features) {
     try {
         // write the features
         std::ofstream out(tmp, std::ios::binary);
-        uint64_t count = features.points.size();
+        uint64_t count = features.size();
         out.write(reinterpret_cast<const char*>(&count), sizeof(count));
-        for (size_t i = 0; i < features.points.size(); ++i) {
+        for (size_t i = 0; i < features.size(); ++i) {
             const Point& point = features.points[i];
             out.write(reinterpret_cast<const char*>(&point.x), sizeof(point.x));
             out.write(reinterpret_cast<const char*>(&point.y), sizeof(point.y));
-            out.write(reinterpret_cast<const char*>(features.descriptors[i].data()),
+            out.write(reinterpret_cast<const char*>(features.descriptor(i)),
                       SIFT_DIMENSION * sizeof(float));
         }
         out.close();
@@ -117,7 +115,12 @@ SiftFeatures loadOrBuildSiftFeatures(const std::string& image_path, const std::s
     }
 
     // otherwise run SIFT on the image and save the result for next time
-    features.descriptors = extractSIFT(image.string(), sift, &features.points);
+    // extractSIFT gives one vector per descriptor, we copy them one after the other into the single array
+    std::vector<std::vector<float>> extracted = extractSIFT(image.string(), sift, &features.points);
+    features.descriptors.reserve(extracted.size() * SIFT_DIMENSION);
+    for (const std::vector<float>& descriptor : extracted) {
+        features.descriptors.insert(features.descriptors.end(), descriptor.begin(), descriptor.end());
+    }
     writeFeatures(cache_path, features);
     return features;
 }
