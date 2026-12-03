@@ -3,7 +3,13 @@
 # opencv and eigen headers are passed as system headers so their own warnings are not shown
 # -MMD -MP generate .d files so objects are rebuilt when a header changes
 CXX = g++
-CXXFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -O2 -MMD -MP -Iinclude $(shell pkg-config --cflags-only-I opencv4 eigen3 | sed 's/-I/-isystem /g')
+# eigen is header only, if pkg-config does not know it we use the default folder of the libeigen3-dev package
+OPENCV_INC := $(shell pkg-config --cflags-only-I opencv4)
+EIGEN_INC := $(shell pkg-config --cflags-only-I eigen3 2>/dev/null)
+ifeq ($(strip $(EIGEN_INC)),)
+EIGEN_INC = -I/usr/include/eigen3
+endif
+CXXFLAGS = -std=c++20 -Wall -Wextra -Wpedantic -O2 -MMD -MP -Iinclude $(subst -I,-isystem ,$(OPENCV_INC) $(EIGEN_INC))
 
 # pkg-config handles openCV linking, eigen is header only so it needs no linking
 LDFLAGS = `pkg-config --libs opencv4`

@@ -101,4 +101,4 @@ For IVFFlat and IVFPQ, `-kclusters` must be given, because there is no default v
 
 ## Use of AI
 
-We used AI tools as a helping tool and not to do the assignment. Specifically, we used it for formatting and cosmetting which is the styling of the source files and some comments at specific places in the code. Secondly, we used it as help on specific functions that where on parts of the skeleton of the programs-scripts that where used to finish the experimental part of our project.
+We used AI tools as a helping tool. Specifically, we used it for formatting and cosmetting which is the styling of the source files and some comments at specific places in the code. Secondly, we used it as help on specific functions that where on parts of the skeleton of the programs-scripts that where used to finish the experimental part of our project.
